@@ -2968,11 +2968,11 @@ function doPost(e) {
                 </p>
               </div>
 
-              <div class="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
+              <div class="grid grid-cols-1 gap-8 md:grid-cols-12 md:items-start">
                 <form
                   id="public-claim-form"
                   novalidate
-                  class="lg:col-span-8 rounded-[20px] border border-[#8E1616]/10 bg-white p-6 sm:p-8 space-y-8"
+                  class="order-2 md:order-1 md:col-span-7 lg:col-span-8 rounded-[20px] border border-[#8E1616]/10 bg-white p-6 sm:p-8 space-y-8"
                 >
                   ${
                     f.submitError
@@ -3394,58 +3394,54 @@ function doPost(e) {
                   </div>
                 </form>
 
-                <aside class="lg:col-span-4 rounded-[20px] border border-[#8E1616]/10 bg-white p-6 sm:p-7 space-y-6">
+                <aside class="order-1 md:order-2 md:col-span-5 lg:col-span-4 md:sticky md:top-[92px] md:max-h-[calc(100vh-112px)] md:overflow-y-auto rounded-[20px] border border-[#8E1616]/10 bg-white p-6 sm:p-7 space-y-5">
                   <div>
-                    <p class="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#8C5E5E]">
-                      Panduan Pengisian
-                    </p>
-                    <h2 class="mt-1.5 font-display text-lg font-bold tracking-normal text-[#3D0C0C]">
+                    <h2 class="font-display text-lg font-bold tracking-normal text-[#3D0C0C]">
                       Ketentuan Pengajuan
                     </h2>
                     <p class="mt-1 text-xs leading-relaxed text-[#7E5454]">
-                      Mohon perhatikan hal berikut sebelum mengirim permohonan pengembalian dana:
+                      Perhatikan ketentuan berikut sebelum menginput permohonan pengembalian dana:
                     </p>
                   </div>
 
-                  <ul class="space-y-4 text-sm text-[#3D0C0C]/90">
+                  <ol class="space-y-3.5 text-[13px] leading-relaxed text-[#3D0C0C]/90">
                     <li class="flex items-start gap-3">
-                      ${icon('check-circle-2', 'mt-0.5 h-4 w-4 shrink-0 text-[#8E1616]')}
+                      <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#FFF0F0] text-[11px] font-bold text-[#8E1616] border border-[#8E1616]/15 tabular-nums">1</span>
                       <span>
-                        Sertakan foto atau tangkapan layar bukti transfer asli yang memperlihatkan tanggal,
-                        nominal, dan rekening pengirim.
+                        <strong class="font-semibold text-[#3D0C0C]">Khusus Staf Internal:</strong> Portal hanya digunakan staf internal untuk input dan pantau klaim. <strong class="font-semibold text-[#8E1616]">Dilarang membagikan tautan</strong> ke pihak eksternal.
                       </span>
                     </li>
                     <li class="flex items-start gap-3">
-                      ${icon('check-circle-2', 'mt-0.5 h-4 w-4 shrink-0 text-[#8E1616]')}
+                      <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#FFF0F0] text-[11px] font-bold text-[#8E1616] border border-[#8E1616]/15 tabular-nums">2</span>
                       <span>
-                        Nama pemilik rekening tujuan harus sesuai dengan identitas di buku tabungan agar
-                        transfer pengembalian tidak ditolak.
+                        <strong class="font-semibold text-[#3D0C0C]">Wajib Input via Portal:</strong> Seluruh klaim kelebihan bayar wajib diinput melalui portal untuk mendapatkan Nomor Tiket otomatis (menggantikan grup WhatsApp).
                       </span>
                     </li>
                     <li class="flex items-start gap-3">
-                      ${icon('check-circle-2', 'mt-0.5 h-4 w-4 shrink-0 text-[#8E1616]')}
+                      <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#FFF0F0] text-[11px] font-bold text-[#8E1616] border border-[#8E1616]/15 tabular-nums">3</span>
                       <span>
-                        Simpan <strong class="font-semibold text-[#8E1616]">Nomor Tiket</strong> yang
-                        muncul setelah pengiriman sebagai bukti resmi proses verifikasi keuangan.
+                        <strong class="font-semibold text-[#3D0C0C]">Konfirmasi Pengaju:</strong> Pastikan rekening tujuan telah dikonfirmasi ke siswa/wali dan lampirkan bukti transfer awal yang sah serta terbaca jelas.
                       </span>
                     </li>
-                  </ul>
-
-                  <div class="rounded-2xl border border-[#8E1616]/15 bg-[#FEF9F9] p-4">
-                    <div class="flex items-start gap-3">
-                      ${icon('clock', 'mt-0.5 h-4 w-4 shrink-0 text-[#8E1616]')}
-                      <div class="space-y-1">
-                        <p class="text-xs font-bold uppercase tracking-[0.08em] text-[#8E1616]">
-                          Estimasi Pencairan Dana
-                        </p>
-                        <p class="text-xs leading-relaxed text-[#3D0C0C]/90">
-                          Pencairan dana diproses <strong class="font-semibold text-[#3D0C0C]">maksimal 14 hari kerja</strong>
-                          sejak pengajuan terverifikasi dan disetujui (tidak termasuk akhir pekan dan hari libur nasional).
-                          Mohon pastikan nomor WhatsApp dan rekening tujuan Anda tetap aktif.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
+                    <li class="flex items-start gap-3">
+                      <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#FFF0F0] text-[11px] font-bold text-[#8E1616] border border-[#8E1616]/15 tabular-nums">4</span>
+                      <span>
+                        <strong class="font-semibold text-[#3D0C0C]">Verifikasi &amp; Otorisasi:</strong> Setelah tiket terbit, staf Verifikator akan memeriksa pengajuan dan diotorisasi oleh <strong class="font-semibold text-[#3D0C0C]">Tim Akuntansi dan Keuangan</strong>.
+                      </span>
+                    </li>
+                    <li class="flex items-start gap-3">
+                      <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#FFF0F0] text-[11px] font-bold text-[#8E1616] border border-[#8E1616]/15 tabular-nums">5</span>
+                      <span>
+                        <strong class="font-semibold text-[#3D0C0C]">Jadwal Pencairan:</strong> Dilakukan setiap <strong class="font-semibold text-[#8E1616]">hari Kamis</strong> (batas pengajuan pukul 10.00 WIB, proses transfer pukul 11.00 WIB, dilanjutkan approval Direktur Utama).
+                      </span>
+                    </li>
+                    <li class="flex items-start gap-3">
+                      <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#FFF0F0] text-[11px] font-bold text-[#8E1616] border border-[#8E1616]/15 tabular-nums">6</span>
+                      <span>
+                        <strong class="font-semibold text-[#3D0C0C]">Batas Pengembalian:</strong> Maksimal <strong class="font-semibold text-[#8E1616]">14 hari kerja</strong> terhitung sejak tiket formulir terbit.
+                      </span>
+                    </li>
+                  </ol>
                 </aside>
               </div>
             </div>

@@ -23,7 +23,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
     <script src="https://cdn.tailwindcss.com"></script>
@@ -32,6 +32,7 @@
         theme: {
           extend: {
             fontFamily: {
+              display: ['"Outfit"', '"Plus Jakarta Sans"', 'sans-serif'],
               sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'sans-serif'],
               mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
             },
@@ -111,6 +112,63 @@
           'Surabaya',
           'Solo',
         ];
+
+        const BRANCH_PROGRAM_RULES = [
+          {
+            branches: [
+              'Bogor',
+              'Yogya - Mantrijeron',
+              'Yogya - Gondokusuman',
+              'Lampung',
+              'Medan',
+              'Makassar - Panakukang',
+              'Makassar - Tamalanrea',
+            ],
+            programs: [
+              'IEP 1',
+              'IEP 2',
+              'IEP 3',
+              'IEP 4',
+              'TOEFL',
+              'IELTS',
+              'ISP 1',
+              'Holiday 1 Minggu',
+              'Holiday 2 Minggu',
+            ],
+            details: ['Camp', 'Camp Private', 'Non Camp'],
+            detailLabel: 'Grade',
+            detailRequiredText: '*',
+            detailPlaceholder: 'Pilih grade...',
+          },
+          {
+            branches: ['Bekasi'],
+            programs: ['IEP 1', 'IEP 2', 'IFP 1', 'IFP 2', 'ISP 1', 'ISP 2'],
+            details: null,
+            detailLabel: '',
+          },
+          {
+            branches: ['Semarang', 'Surabaya', 'Solo'],
+            programs: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'],
+            details: ['1x 1B', '1x 4B', '2x 2B'],
+            detailLabel: 'Pertemuan',
+            detailRequiredText: '*',
+            detailPlaceholder: 'Pilih pertemuan...',
+          },
+          {
+            branches: ['Pare - Offline'],
+            programs: ['IEP 1', 'IEP 2', 'IEP 3', 'EM 4', 'EMP 6', 'TOEFL'],
+            details: ['Reguler', 'Superior', 'AC'],
+            detailLabel: 'Grade',
+            detailRequiredText: '*',
+            detailPlaceholder: 'Pilih grade...',
+          },
+        ];
+
+        function getBranchProgramConfig(cabang) {
+          const branch = String(cabang || '').trim();
+          if (!branch || branch === 'Pare - Online') return null;
+          return BRANCH_PROGRAM_RULES.find((rule) => rule.branches.includes(branch)) || null;
+        }
 
         const BANK_OPTIONS = [
           'BCA',
@@ -977,6 +1035,11 @@ function doPost(e) {
           return `Rp ${safe.toLocaleString('id-ID')}`;
         }
 
+        function formatRupiahNumber(amount) {
+          const safe = Number.isFinite(amount) ? Math.max(0, Math.round(amount)) : 0;
+          return safe.toLocaleString('id-ID');
+        }
+
         function parseRupiahInput(raw) {
           const digits = String(raw ?? '').replace(/[^0-9]/g, '');
           if (!digits) return 0;
@@ -1204,12 +1267,28 @@ function doPost(e) {
             errors.cabang = 'Pilih cabang kursus terlebih dahulu.';
           }
 
-          if (!input.programKursus.trim()) {
-            errors.programKursus = 'Program kursus wajib diisi.';
+          const programCfg = getBranchProgramConfig(input.cabang);
+          const programVal = String(input.programKursus || '').trim();
+          if (!programVal || (programCfg && !programCfg.programs.includes(programVal))) {
+            errors.programKursus = programCfg
+              ? 'Pilih program kursus terlebih dahulu.'
+              : 'Program kursus wajib diisi.';
+          }
+
+          if (programCfg && Array.isArray(programCfg.details) && programCfg.details.length > 0) {
+            const detailVal = String(input.programDetail || '').trim();
+            if (!detailVal || !programCfg.details.includes(detailVal)) {
+              errors.programDetail =
+                programCfg.detailLabel === 'Pertemuan'
+                  ? 'Pertemuan wajib dipilih.'
+                  : programCfg.detailLabel === 'Grade'
+                    ? 'Grade wajib dipilih.'
+                    : 'Pilihan tambahan program wajib dipilih.';
+            }
           }
 
           if (!input.periode.trim()) {
-            errors.periode = 'Periode wajib diisi.';
+            errors.periode = 'Pilih periode terlebih dahulu.';
           }
 
           if (!input.namaBank.trim()) {
@@ -1319,6 +1398,27 @@ function doPost(e) {
               item.kategoriPengaju || '',
               item.subPengaju || '',
               item.namaPengaju || '',
+              item.status,
+            ]
+              .join(' ')
+              .toLowerCase();
+
+            return haystack.includes(q);
+          });
+        }
+
+        function filterPublicStatusClaims(claims, query, statusFilter) {
+          const q = String(query ?? '').trim().toLowerCase();
+          return claims.filter((item) => {
+            if (statusFilter !== 'Semua' && item.status !== statusFilter) {
+              return false;
+            }
+            if (!q) return true;
+
+            const haystack = [
+              item.ticketNumber,
+              item.namaSiswa,
+              item.nomorRegistrasi,
               item.status,
             ]
               .join(' ')
@@ -1667,6 +1767,104 @@ function doPost(e) {
               'URL Web App Google Apps Script (WEB_APP_URL) belum dikonfigurasi.',
             );
           }
+        }
+
+        const PERIODE_END_YEAR = 2027;
+        const PERIODE_END_MONTH = 6; // Juni 2027
+        const INDONESIAN_MONTH_NAMES = [
+          'Januari',
+          'Februari',
+          'Maret',
+          'April',
+          'Mei',
+          'Juni',
+          'Juli',
+          'Agustus',
+          'September',
+          'Oktober',
+          'November',
+          'Desember',
+        ];
+
+        function getWibYearMonth(date = new Date()) {
+          try {
+            const parts = new Intl.DateTimeFormat('en-CA', {
+              timeZone: 'Asia/Jakarta',
+              year: 'numeric',
+              month: '2-digit',
+              day: '2-digit',
+            }).formatToParts(date);
+            const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+            return {
+              year: Number(map.year),
+              month: Number(map.month),
+            };
+          } catch {
+            return {
+              year: date.getFullYear(),
+              month: date.getMonth() + 1,
+            };
+          }
+        }
+
+        function getMondaysInMonth(year, month) {
+          const mondays = [];
+          const d = new Date(Date.UTC(year, month - 1, 1));
+          while (d.getUTCMonth() === month - 1) {
+            if (d.getUTCDay() === 1) {
+              const day = d.getUTCDate();
+              const dd = String(day).padStart(2, '0');
+              const mm = String(month).padStart(2, '0');
+              const monthName = INDONESIAN_MONTH_NAMES[month - 1] || mm;
+              mondays.push({
+                value: `${dd}/${mm}/${year}`,
+                label: `${dd}/${mm}/${year}`,
+                groupLabel: `${monthName} ${year}`,
+                year,
+                month,
+                day,
+              });
+            }
+            d.setUTCDate(d.getUTCDate() + 1);
+          }
+          return mondays;
+        }
+
+        function getPeriodeMondayOptions(referenceDate = new Date()) {
+          const { year: curYear, month: curMonth } = getWibYearMonth(referenceDate);
+          const curYm = curYear * 12 + curMonth;
+          const endYm = PERIODE_END_YEAR * 12 + PERIODE_END_MONTH;
+
+          const groups = [];
+
+          // Batas 2 periode sebelumnya: tetap cantumkan 2 hari Senin terakhir dari bulan tepat sebelum bulan berjalan
+          const prevMonth = curMonth === 1 ? 12 : curMonth - 1;
+          const prevYear = curMonth === 1 ? curYear - 1 : curYear;
+          const prevYm = prevYear * 12 + prevMonth;
+          if (prevYm <= endYm) {
+            const prevMondays = getMondaysInMonth(prevYear, prevMonth).slice(-2);
+            if (prevMondays.length > 0) {
+              groups.push({
+                label: `${INDONESIAN_MONTH_NAMES[prevMonth - 1]} ${prevYear}`,
+                options: prevMondays,
+              });
+            }
+          }
+
+          // Semua hari Senin dari bulan berjalan hingga Juni 2027
+          for (let ym = curYm; ym <= endYm; ym++) {
+            const y = Math.floor((ym - 1) / 12);
+            const m = ((ym - 1) % 12) + 1;
+            const mondays = getMondaysInMonth(y, m);
+            if (mondays.length > 0) {
+              groups.push({
+                label: `${INDONESIAN_MONTH_NAMES[m - 1]} ${y}`,
+                options: mondays,
+              });
+            }
+          }
+
+          return groups;
         }
 
         function formatPeriodeValue(rawPeriode) {
@@ -2074,6 +2272,7 @@ function doPost(e) {
               !String(item.nomorRegistrasi || '').trim() &&
               (!Number.isFinite(item.nominalKlaim) || item.nominalKlaim <= 0);
             if (isEmptyGhostRow) return false;
+            if (item.status === 'Ditolak') return false;
             if (isClaimHiddenLocally(item.ticketNumber)) return false;
             if (item.ticketNumber) {
               if (seenTickets.has(item.ticketNumber)) return false;
@@ -2188,6 +2387,13 @@ function doPost(e) {
           const formattedCreatedAt = formatSheetDateTimeWib(now);
           const formattedPhone = formatLocalPhoneNumber(input.nomorPonsel);
           const proofObj = input.buktiTransferSebelumnya || null;
+          const programCfg = getBranchProgramConfig(input.cabang);
+          const combinedProgramKursus =
+            programCfg &&
+            Array.isArray(programCfg.details) &&
+            String(input.programDetail || '').trim()
+              ? `${input.programKursus.trim()} - ${String(input.programDetail || '').trim()}`
+              : input.programKursus.trim();
 
           const record = {
             id,
@@ -2198,7 +2404,7 @@ function doPost(e) {
             nomorRegistrasi: input.nomorRegistrasi.trim(),
             nomorPonsel: formattedPhone,
             cabang: input.cabang.trim(),
-            programKursus: input.programKursus.trim(),
+            programKursus: combinedProgramKursus,
             periode: input.periode.trim(),
             namaBank: input.namaBank.trim(),
             nomorRekening: input.nomorRekening.trim(),
@@ -2519,7 +2725,7 @@ function doPost(e) {
         // APPLICATION STATE
         // ===================================================================
         const state = {
-          mode: isAdminUrlMode() ? 'admin-pin' : 'public', // 'public' | 'admin-pin' | 'admin'
+          mode: isAdminUrlMode() ? 'admin-pin' : 'public', // 'public' | 'public-status' | 'admin-pin' | 'admin'
           submittedClaim: null,
           showGasSetup: false,
 
@@ -2530,6 +2736,7 @@ function doPost(e) {
             nomorPonsel: '',
             cabang: '',
             programKursus: '',
+            programDetail: '',
             periode: '',
             selectedBank: '',
             customBank: '',
@@ -2555,7 +2762,7 @@ function doPost(e) {
           pinShow: false,
           pinError: null,
 
-          // Admin Dashboard state
+          // Admin Dashboard & Public Status state
           claims: [],
           isLoading: false,
           loadError: null,
@@ -2565,6 +2772,8 @@ function doPost(e) {
           searchQuery: '',
           statusFilter: 'Semua',
           branchFilter: 'Semua',
+          publicSearchQuery: '',
+          publicStatusFilter: 'Semua',
 
           // Modals
           previewClaim: null,
@@ -2581,29 +2790,55 @@ function doPost(e) {
         // RENDER HELPERS
         // ===================================================================
         function renderHeader() {
-          const { mode, submittedClaim } = state;
-          const hasReceipt = Boolean(submittedClaim);
-          let navHtml = '';
-          if (mode === 'public' && !hasReceipt) {
-            navHtml = `
-              <a href="#bagian-1" class="hover:text-[#8E1616] transition-colors whitespace-nowrap shrink-0">Data Siswa</a>
-              <a href="#bagian-2" class="hover:text-[#8E1616] transition-colors whitespace-nowrap shrink-0">Rekening &amp; Bukti</a>
-              <a href="#bagian-3" class="hover:text-[#8E1616] transition-colors whitespace-nowrap shrink-0">Alasan Klaim</a>
-            `;
-          } else if (mode === 'public' && hasReceipt) {
-            navHtml = `<span class="text-[#8C5E5E] whitespace-nowrap shrink-0">Bukti Pengajuan Tiket</span>`;
-          } else if (mode === 'admin') {
-            navHtml = `
-              <a href="#ringkasan-admin" class="hover:text-[#8E1616] transition-colors whitespace-nowrap shrink-0">Ringkasan Statistik</a>
-              <a href="#tabel-pengajuan" class="hover:text-[#8E1616] transition-colors whitespace-nowrap shrink-0">Daftar Pengajuan</a>
-              <button type="button" id="btn-header-gas" class="hover:text-[#8E1616] transition-colors whitespace-nowrap shrink-0 cursor-pointer">Integrasi Apps Script</button>
-            `;
-          }
+          const { mode } = state;
 
-          const actionBtnHtml =
-            mode === 'public'
-              ? ''
-              : `
+          const statusClaimBtnHtml = `
+            <button
+              type="button"
+              id="btn-open-status"
+              class="inline-flex items-center gap-2 rounded-full border border-[#8E1616]/25 bg-white px-4 py-2 text-xs font-semibold text-[#8E1616] transition-colors hover:bg-[#FFF0F0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8E1616] whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              ${icon('check-circle-2', 'h-3.5 w-3.5')}
+              Status Klaim
+            </button>
+          `;
+
+          const adminAccessBtnHtml = `
+            <button
+              type="button"
+              id="btn-open-admin"
+              class="inline-flex items-center gap-2 rounded-full border border-[#8E1616]/25 bg-white px-4 py-2 text-xs font-semibold text-[#8E1616] transition-colors hover:bg-[#FFF0F0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8E1616] whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              ${icon('lock', 'h-3.5 w-3.5')}
+              Administrator
+            </button>
+          `;
+
+          let rightHeaderHtml = '';
+          if (mode === 'public') {
+            rightHeaderHtml = `
+              <div class="flex items-center gap-2.5 sm:gap-3 shrink-0">
+                ${statusClaimBtnHtml}
+                ${adminAccessBtnHtml}
+              </div>
+            `;
+          } else if (mode === 'public-status') {
+            rightHeaderHtml = `
+              <div class="flex items-center gap-2.5 sm:gap-3 shrink-0">
+                <button
+                  type="button"
+                  id="btn-exit-status"
+                  class="inline-flex items-center gap-2 rounded-full bg-[#8E1616] px-4 sm:px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#731111] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8E1616] whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  ${icon('arrow-left', 'h-3.5 w-3.5')}
+                  Kembali ke Formulir
+                </button>
+                ${adminAccessBtnHtml}
+              </div>
+            `;
+          } else {
+            rightHeaderHtml = `
+              <div class="flex items-center shrink-0">
                 <button
                   type="button"
                   id="btn-exit-admin"
@@ -2612,11 +2847,13 @@ function doPost(e) {
                   ${icon('log-out', 'h-3.5 w-3.5')}
                   ${mode === 'admin-pin' ? 'Kembali ke Formulir' : 'Keluar Admin'}
                 </button>
-              `;
+              </div>
+            `;
+          }
 
           return `
             <header class="no-print sticky top-0 z-30 border-b border-[#8E1616]/10 bg-[#FEF9F9]/95 backdrop-blur-sm">
-              <div class="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-6 px-4 sm:px-6 lg:px-8">
+              <div class="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
                 <a
                   href="#top"
                   id="brand-link"
@@ -2628,18 +2865,11 @@ function doPost(e) {
                     class="h-10 sm:h-11 w-auto object-contain shrink-0"
                   />
                   <span class="hidden sm:inline-block h-6 w-px bg-[#8E1616]/15" aria-hidden="true"></span>
-                  <span class="hidden sm:inline font-mono text-xs font-semibold uppercase tracking-[0.15em]">
+                  <span class="hidden sm:inline font-display text-xs font-semibold uppercase tracking-[0.14em]">
                     Portal Klaim Pembayaran
                   </span>
                 </a>
-                <nav aria-label="Navigasi utama" class="hidden md:flex items-center gap-6 text-sm font-medium text-[#7E5454]">
-                  ${navHtml}
-                </nav>
-                ${
-                  actionBtnHtml
-                    ? `<div class="flex items-center shrink-0">${actionBtnHtml}</div>`
-                    : ''
-                }
+                ${rightHeaderHtml}
               </div>
             </header>
           `;
@@ -2652,7 +2882,7 @@ function doPost(e) {
                 <span>Portal Pengajuan Klaim Kelebihan Pembayaran Siswa</span>
                 <span>
                   ${
-                    state.mode === 'public'
+                    state.mode === 'public' || state.mode === 'public-status'
                       ? 'Layanan Pengajuan Resmi · Simpan Nomor Tiket Anda'
                       : 'Mode Administrator Terproteksi PIN'
                   }
@@ -2726,10 +2956,10 @@ function doPost(e) {
           return `
             <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
               <div class="mb-10 max-w-3xl">
-                <p class="font-mono text-[11px] font-semibold uppercase tracking-[0.15em] text-[#8C5E5E]">
-                  KAMPUNG INGGRIS LANGUAGE CENTER
+                <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8C5E5E]">
+                  Kampung Inggris Language Center
                 </p>
-                <h1 class="mt-2 text-3xl font-extrabold tracking-[-0.04em] text-[#8E1616] sm:text-5xl [text-wrap:balance]">
+                <h1 class="mt-2 font-display text-3xl font-bold tracking-[-0.015em] text-[#8E1616] sm:text-[2.75rem] sm:leading-[1.12] [text-wrap:balance]">
                   Pengajuan Klaim Kelebihan Pembayaran
                 </h1>
                 <p class="mt-3 text-base leading-relaxed text-[#7E5454]">
@@ -2757,7 +2987,7 @@ function doPost(e) {
 
                   <section id="bagian-1" class="space-y-5">
                     <div class="border-b border-[#8E1616]/10 pb-3">
-                      <h2 class="text-lg font-bold tracking-tight text-[#3D0C0C]">
+                      <h2 class="font-display text-lg font-bold tracking-normal text-[#3D0C0C]">
                         01. Data Siswa &amp; Program
                       </h2>
                       <p class="mt-1 text-xs text-[#8C5E5E]">
@@ -2791,7 +3021,7 @@ function doPost(e) {
                           value="${escapeHtml(f.nomorRegistrasi)}"
                           placeholder="Contoh: 101010"
                           aria-invalid="${Boolean(e.nomorRegistrasi)}"
-                          class="${fieldInputClass(Boolean(e.nomorRegistrasi), 'font-mono tabular-nums placeholder:font-sans placeholder:text-[#A37A7A]')}"
+                          class="${fieldInputClass(Boolean(e.nomorRegistrasi), 'tabular-nums placeholder:text-[#A37A7A]')}"
                         />
                         <p id="err-nomorRegistrasi" class="mt-1.5 text-xs text-red-700 ${e.nomorRegistrasi ? '' : 'hidden'}">${escapeHtml(e.nomorRegistrasi || '')}</p>
                       </div>
@@ -2807,7 +3037,7 @@ function doPost(e) {
                           value="${escapeHtml(f.nomorPonsel)}"
                           placeholder="Contoh: 081234567890"
                           aria-invalid="${Boolean(e.nomorPonsel)}"
-                          class="${fieldInputClass(Boolean(e.nomorPonsel), 'font-mono tabular-nums placeholder:font-sans placeholder:text-[#A37A7A]')}"
+                          class="${fieldInputClass(Boolean(e.nomorPonsel), 'tabular-nums placeholder:text-[#A37A7A]')}"
                         />
                         <p id="err-nomorPonsel" class="mt-1.5 text-xs text-red-700 ${e.nomorPonsel ? '' : 'hidden'}">${escapeHtml(e.nomorPonsel || '')}</p>
                       </div>
@@ -2830,40 +3060,118 @@ function doPost(e) {
                       </div>
 
                       <div>
-                        <label for="field-programKursus" class="block text-sm font-semibold text-[#3D0C0C]">
-                          Program Kursus <span class="text-[#8E1616]">*</span>
-                        </label>
-                        <input
-                          id="field-programKursus"
-                          type="text"
-                          value="${escapeHtml(f.programKursus)}"
-                          placeholder="Contoh: IEP 1 Bulan Camp AC"
-                          aria-invalid="${Boolean(e.programKursus)}"
-                          class="${fieldInputClass(Boolean(e.programKursus), 'placeholder:text-[#A37A7A]')}"
-                        />
-                        <p id="err-programKursus" class="mt-1.5 text-xs text-red-700 ${e.programKursus ? '' : 'hidden'}">${escapeHtml(e.programKursus || '')}</p>
-                      </div>
-
-                      <div class="sm:col-span-2">
                         <label for="field-periode" class="block text-sm font-semibold text-[#3D0C0C]">
                           Periode <span class="text-[#8E1616]">*</span>
                         </label>
-                        <input
+                        <select
                           id="field-periode"
-                          type="text"
-                          value="${escapeHtml(f.periode)}"
-                          placeholder="Contoh: 01/01/2026"
                           aria-invalid="${Boolean(e.periode)}"
-                          class="${fieldInputClass(Boolean(e.periode), 'font-mono tabular-nums placeholder:font-sans placeholder:text-[#A37A7A]')}"
-                        />
+                          class="${fieldInputClass(Boolean(e.periode), 'tabular-nums')}"
+                        >
+                          <option value="">Pilih tanggal periode...</option>
+                          ${getPeriodeMondayOptions()
+                            .flatMap((grp) => grp.options)
+                            .map(
+                              (opt) =>
+                                `<option value="${escapeHtml(opt.value)}" ${f.periode === opt.value ? 'selected' : ''}>${escapeHtml(opt.label)}</option>`,
+                            )
+                            .join('')}
+                        </select>
                         <p id="err-periode" class="mt-1.5 text-xs text-red-700 ${e.periode ? '' : 'hidden'}">${escapeHtml(e.periode || '')}</p>
                       </div>
+
+                      ${(() => {
+                        const programCfg = getBranchProgramConfig(f.cabang);
+                        if (!programCfg) {
+                          return `
+                            <div class="sm:col-span-2">
+                              <label for="field-programKursus" class="block text-sm font-semibold text-[#3D0C0C]">
+                                Program Kursus <span class="text-[#8E1616]">*</span>
+                              </label>
+                              <input
+                                id="field-programKursus"
+                                type="text"
+                                value="${escapeHtml(f.programKursus)}"
+                                placeholder="Contoh: IEP 1 Bulan Camp AC"
+                                aria-invalid="${Boolean(e.programKursus)}"
+                                class="${fieldInputClass(Boolean(e.programKursus), 'placeholder:text-[#A37A7A]')}"
+                              />
+                              <p id="err-programKursus" class="mt-1.5 text-xs text-red-700 ${e.programKursus ? '' : 'hidden'}">${escapeHtml(e.programKursus || '')}</p>
+                            </div>
+                          `;
+                        }
+                        if (!programCfg.details) {
+                          return `
+                            <div class="sm:col-span-2">
+                              <label for="field-programKursus" class="block text-sm font-semibold text-[#3D0C0C]">
+                                Program Kursus <span class="text-[#8E1616]">*</span>
+                              </label>
+                              <select
+                                id="field-programKursus"
+                                aria-invalid="${Boolean(e.programKursus)}"
+                                class="${fieldInputClass(Boolean(e.programKursus))}"
+                              >
+                                <option value="">Pilih program kursus...</option>
+                                ${programCfg.programs
+                                  .map(
+                                    (p) =>
+                                      `<option value="${escapeHtml(p)}" ${f.programKursus === p ? 'selected' : ''}>${escapeHtml(p)}</option>`,
+                                  )
+                                  .join('')}
+                              </select>
+                              <p id="err-programKursus" class="mt-1.5 text-xs text-red-700 ${e.programKursus ? '' : 'hidden'}">${escapeHtml(e.programKursus || '')}</p>
+                            </div>
+                          `;
+                        }
+                        return `
+                          <div class="sm:col-span-2 grid grid-cols-1 gap-5 sm:grid-cols-2">
+                            <div>
+                              <label for="field-programKursus" class="block text-sm font-semibold text-[#3D0C0C]">
+                                Program Kursus <span class="text-[#8E1616]">*</span>
+                              </label>
+                              <select
+                                id="field-programKursus"
+                                aria-invalid="${Boolean(e.programKursus)}"
+                                class="${fieldInputClass(Boolean(e.programKursus))}"
+                              >
+                                <option value="">Pilih program kursus...</option>
+                                ${programCfg.programs
+                                  .map(
+                                    (p) =>
+                                      `<option value="${escapeHtml(p)}" ${f.programKursus === p ? 'selected' : ''}>${escapeHtml(p)}</option>`,
+                                  )
+                                  .join('')}
+                              </select>
+                              <p id="err-programKursus" class="mt-1.5 text-xs text-red-700 ${e.programKursus ? '' : 'hidden'}">${escapeHtml(e.programKursus || '')}</p>
+                            </div>
+                            <div>
+                              <label for="field-programDetail" class="block text-sm font-semibold text-[#3D0C0C]">
+                                ${escapeHtml(programCfg.detailLabel || 'Keterangan Program')} <span class="text-[#8E1616]">${escapeHtml(programCfg.detailRequiredText || '*')}</span>
+                              </label>
+                              <select
+                                id="field-programDetail"
+                                aria-invalid="${Boolean(e.programDetail)}"
+                                class="${fieldInputClass(Boolean(e.programDetail))}"
+                              >
+                                <option value="">${escapeHtml(programCfg.detailPlaceholder || 'Pilih opsi...')}</option>
+                                ${programCfg.details
+                                  .map(
+                                    (d) =>
+                                      `<option value="${escapeHtml(d)}" ${f.programDetail === d ? 'selected' : ''}>${escapeHtml(d)}</option>`,
+                                  )
+                                  .join('')}
+                              </select>
+                              <p id="err-programDetail" class="mt-1.5 text-xs text-red-700 ${e.programDetail ? '' : 'hidden'}">${escapeHtml(e.programDetail || '')}</p>
+                            </div>
+                          </div>
+                        `;
+                      })()}
                     </div>
                   </section>
 
                   <section id="bagian-2" class="space-y-5 pt-2">
                     <div class="border-b border-[#8E1616]/10 pb-3">
-                      <h2 class="text-lg font-bold tracking-tight text-[#3D0C0C]">
+                      <h2 class="font-display text-lg font-bold tracking-normal text-[#3D0C0C]">
                         02. Rekening Tujuan &amp; Bukti Transfer
                       </h2>
                       <p class="mt-1 text-xs text-[#8C5E5E]">
@@ -2908,7 +3216,7 @@ function doPost(e) {
                           value="${escapeHtml(f.nomorRekening)}"
                           placeholder="Masukkan nomor rekening (hanya angka)"
                           aria-invalid="${Boolean(e.nomorRekening)}"
-                          class="${fieldInputClass(Boolean(e.nomorRekening), 'font-mono tabular-nums placeholder:font-sans placeholder:text-[#A37A7A]')}"
+                          class="${fieldInputClass(Boolean(e.nomorRekening), 'tabular-nums placeholder:text-[#A37A7A]')}"
                         />
                         <p id="err-nomorRekening" class="mt-1.5 text-xs text-red-700 ${e.nomorRekening ? '' : 'hidden'}">${escapeHtml(e.nomorRekening || '')}</p>
                       </div>
@@ -2942,7 +3250,7 @@ function doPost(e) {
                           value="${escapeHtml(f.nominalDisplay)}"
                           placeholder="Rp 0"
                           aria-invalid="${Boolean(e.nominalKlaim)}"
-                          class="${fieldInputClass(Boolean(e.nominalKlaim), 'font-mono font-semibold tabular-nums text-[#8E1616] placeholder:font-normal placeholder:text-[#A37A7A]')}"
+                          class="${fieldInputClass(Boolean(e.nominalKlaim), 'font-semibold tabular-nums text-[#8E1616] placeholder:font-normal placeholder:text-[#A37A7A]')}"
                         />
                         <p class="mt-1 text-xs text-[#8C5E5E]">
                           Masukkan angka nominal kelebihan dalam Rupiah.
@@ -2970,7 +3278,7 @@ function doPost(e) {
 
                   <section id="bagian-3" class="space-y-4 pt-2">
                     <div class="border-b border-[#8E1616]/10 pb-3">
-                      <h2 class="text-lg font-bold tracking-tight text-[#3D0C0C]">
+                      <h2 class="font-display text-lg font-bold tracking-normal text-[#3D0C0C]">
                         03. Alasan Pengajuan Klaim
                       </h2>
                       <p class="mt-1 text-xs text-[#8C5E5E]">
@@ -3088,10 +3396,10 @@ function doPost(e) {
 
                 <aside class="lg:col-span-4 rounded-[20px] border border-[#8E1616]/10 bg-white p-6 sm:p-7 space-y-6">
                   <div>
-                    <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.15em] text-[#8C5E5E]">
+                    <p class="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#8C5E5E]">
                       Panduan Pengisian
                     </p>
-                    <h2 class="mt-1.5 text-lg font-bold tracking-tight text-[#3D0C0C]">
+                    <h2 class="mt-1.5 font-display text-lg font-bold tracking-normal text-[#3D0C0C]">
                       Ketentuan Pengajuan
                     </h2>
                     <p class="mt-1 text-xs leading-relaxed text-[#7E5454]">
@@ -3119,13 +3427,6 @@ function doPost(e) {
                       <span>
                         Simpan <strong class="font-semibold text-[#8E1616]">Nomor Tiket</strong> yang
                         muncul setelah pengiriman sebagai bukti resmi proses verifikasi keuangan.
-                      </span>
-                    </li>
-                    <li class="flex items-start gap-3">
-                      ${icon('check-circle-2', 'mt-0.5 h-4 w-4 shrink-0 text-[#8E1616]')}
-                      <span>
-                        Bukti transfer pengembalian dana akan dikirimkan otomatis ke nomor ponsel yang Anda
-                        daftarkan setelah dana ditransfer.
                       </span>
                     </li>
                   </ul>
@@ -3163,7 +3464,7 @@ function doPost(e) {
                       ${icon('check-circle-2', 'h-6 w-6')}
                     </div>
                     <div>
-                      <h1 class="text-xl font-extrabold tracking-[-0.03em] text-[#8E1616] sm:text-2xl">
+                      <h1 class="font-display text-xl font-bold tracking-[-0.01em] text-[#8E1616] sm:text-2xl">
                         Pengajuan Klaim Berhasil Dikirim
                       </h1>
                       <p class="mt-1 text-sm text-[#7E5454]">
@@ -3175,10 +3476,10 @@ function doPost(e) {
 
                 <div class="mt-6 flex flex-col gap-4 rounded-2xl border border-[#8E1616]/15 bg-[#FEF9F9] p-5 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.15em] text-[#8C5E5E]">
+                    <p class="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#8C5E5E]">
                       Nomor Tiket Pengajuan
                     </p>
-                    <p data-testid="ticket-number" class="mt-1 font-mono text-2xl font-extrabold tracking-tight text-[#8E1616] tabular-nums sm:text-3xl">
+                    <p data-testid="ticket-number" class="mt-1 font-display text-2xl font-bold tracking-tight text-[#8E1616] tabular-nums sm:text-3xl">
                       ${escapeHtml(claim.ticketNumber)}
                     </p>
                     <p class="mt-1 text-xs text-[#7E5454] tabular-nums">
@@ -3201,50 +3502,50 @@ function doPost(e) {
 
                 <dl class="mt-8 grid grid-cols-1 gap-x-6 gap-y-5 text-sm sm:grid-cols-2">
                   <div>
-                    <dt class="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#8C5E5E]">Nama Lengkap Siswa</dt>
+                    <dt class="text-[11px] font-semibold uppercase tracking-[0.09em] text-[#8C5E5E]">Nama Lengkap Siswa</dt>
                     <dd class="mt-1 font-semibold text-[#3D0C0C]">${escapeHtml(claim.namaSiswa)}</dd>
                   </div>
                   <div>
-                    <dt class="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#8C5E5E]">Nomor Registrasi</dt>
-                    <dd class="mt-1 font-mono font-medium text-[#3D0C0C] tabular-nums">${escapeHtml(claim.nomorRegistrasi)}</dd>
+                    <dt class="text-[11px] font-semibold uppercase tracking-[0.09em] text-[#8C5E5E]">Nomor Registrasi</dt>
+                    <dd class="mt-1 font-semibold text-[#3D0C0C] tabular-nums">${escapeHtml(claim.nomorRegistrasi)}</dd>
                   </div>
                   <div>
-                    <dt class="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#8C5E5E]">Nomor Ponsel (WhatsApp)</dt>
-                    <dd class="mt-1 font-mono font-medium text-[#3D0C0C] tabular-nums">${escapeHtml(claim.nomorPonsel)}</dd>
+                    <dt class="text-[11px] font-semibold uppercase tracking-[0.09em] text-[#8C5E5E]">Nomor Ponsel (WhatsApp)</dt>
+                    <dd class="mt-1 font-semibold text-[#3D0C0C] tabular-nums">${escapeHtml(claim.nomorPonsel)}</dd>
                   </div>
                   <div>
-                    <dt class="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#8C5E5E]">Cabang, Program &amp; Periode</dt>
+                    <dt class="text-[11px] font-semibold uppercase tracking-[0.09em] text-[#8C5E5E]">Cabang, Program &amp; Periode</dt>
                     <dd class="mt-1 font-medium text-[#3D0C0C]">${escapeHtml(claim.cabang)} · ${escapeHtml(claim.programKursus)}</dd>
                     ${
                       claim.periode
-                        ? `<dd class="mt-0.5 font-mono text-xs text-[#7E5454] tabular-nums">Periode: ${escapeHtml(claim.periode)}</dd>`
+                        ? `<dd class="mt-0.5 text-xs font-medium text-[#7E5454] tabular-nums">Periode: ${escapeHtml(claim.periode)}</dd>`
                         : ''
                     }
                   </div>
                   <div>
-                    <dt class="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#8C5E5E]">Rekening Tujuan Pengembalian</dt>
+                    <dt class="text-[11px] font-semibold uppercase tracking-[0.09em] text-[#8C5E5E]">Rekening Tujuan Pengembalian</dt>
                     <dd class="mt-1 font-medium text-[#3D0C0C]">
-                      ${escapeHtml(claim.namaBank)} · <span class="font-mono tabular-nums">${escapeHtml(claim.nomorRekening)}</span>
+                      ${escapeHtml(claim.namaBank)} · <span class="font-semibold tabular-nums">${escapeHtml(claim.nomorRekening)}</span>
                     </dd>
                     <dd class="text-xs text-[#7E5454]">a.n. ${escapeHtml(claim.namaPemilikRekening)}</dd>
                   </div>
                   <div>
-                    <dt class="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#8C5E5E]">Nominal Klaim Kelebihan</dt>
-                    <dd class="mt-1 font-mono text-lg font-extrabold text-[#8E1616] tabular-nums">${escapeHtml(formatRupiah(claim.nominalKlaim))}</dd>
+                    <dt class="text-[11px] font-semibold uppercase tracking-[0.09em] text-[#8C5E5E]">Nominal Klaim Kelebihan</dt>
+                    <dd class="mt-1 font-display text-lg font-bold text-[#8E1616] tabular-nums">${escapeHtml(formatRupiah(claim.nominalKlaim))}</dd>
                   </div>
                   <div>
-                    <dt class="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#8C5E5E]">Lampiran Bukti Transfer</dt>
+                    <dt class="text-[11px] font-semibold uppercase tracking-[0.09em] text-[#8C5E5E]">Lampiran Bukti Transfer</dt>
                     <dd class="mt-1 text-[#3D0C0C]">${escapeHtml((claim.buktiTransferSebelumnya && claim.buktiTransferSebelumnya.name) || '-')}</dd>
                   </div>
                   <div class="sm:col-span-2">
-                    <dt class="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#8C5E5E]">Alasan Pengajuan</dt>
+                    <dt class="text-[11px] font-semibold uppercase tracking-[0.09em] text-[#8C5E5E]">Alasan Pengajuan</dt>
                     <dd class="mt-1 leading-relaxed text-[#7E5454]">${escapeHtml(claim.alasanKlaim)}</dd>
                   </div>
                   ${
                     formatPengajuSummary(claim)
                       ? `
                         <div class="sm:col-span-2">
-                          <dt class="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#8C5E5E]">Sumber &amp; Petugas Pengaju</dt>
+                          <dt class="text-[11px] font-semibold uppercase tracking-[0.09em] text-[#8C5E5E]">Sumber &amp; Petugas Pengaju</dt>
                           <dd class="mt-1 font-medium text-[#3D0C0C]">${escapeHtml(formatPengajuSummary(claim))}</dd>
                         </div>
                       `
@@ -3283,7 +3584,7 @@ function doPost(e) {
                   ${icon('key-round', 'h-5 w-5')}
                 </div>
 
-                <h1 class="mt-5 text-2xl font-extrabold tracking-[-0.03em] text-[#8E1616]">
+                <h1 class="mt-5 font-display text-2xl font-bold tracking-[-0.01em] text-[#8E1616]">
                   Akses Mode Administrator
                 </h1>
                 <p class="mt-1.5 text-sm leading-relaxed text-[#7E5454]">
@@ -3305,7 +3606,7 @@ function doPost(e) {
                         value="${escapeHtml(state.pinInput)}"
                         placeholder="Masukkan 4 digit PIN"
                         aria-invalid="${Boolean(state.pinError)}"
-                        class="block w-full rounded-xl border bg-white py-2.5 pl-3.5 pr-11 font-mono text-base tracking-widest text-[#3D0C0C] placeholder:font-sans placeholder:text-sm placeholder:tracking-normal placeholder:text-[#A37A7A] focus:outline-none focus:ring-2 ${
+                        class="block w-full rounded-xl border bg-white py-2.5 pl-3.5 pr-11 text-base font-semibold tracking-[0.22em] tabular-nums text-[#3D0C0C] placeholder:text-sm placeholder:font-normal placeholder:tracking-normal placeholder:text-[#A37A7A] focus:outline-none focus:ring-2 ${
                           state.pinError
                             ? 'border-red-500 focus:ring-red-200'
                             : 'border-[#8E1616]/15 focus:border-[#8E1616] focus:ring-[#8E1616]/15'
@@ -3405,7 +3706,7 @@ function doPost(e) {
               return `
                 <tr class="hover:bg-[#FEF9F9]/80 transition-colors">
                   <td class="pl-4 pr-2 py-4 align-top whitespace-nowrap">
-                    <div class="font-mono text-xs font-semibold text-[#3D0C0C] tabular-nums">
+                    <div class="text-xs font-bold tracking-tight text-[#3D0C0C] tabular-nums">
                       ${escapeHtml(claim.ticketNumber)}
                     </div>
                     <div class="mt-0.5 text-[11px] text-[#8C5E5E] tabular-nums">
@@ -3415,7 +3716,7 @@ function doPost(e) {
 
                   <td class="px-2 py-4 align-top">
                     <div class="font-semibold text-[#3D0C0C]">${escapeHtml(claim.namaSiswa)}</div>
-                    <div class="mt-0.5 font-mono text-[11px] text-[#7E5454] tabular-nums">
+                    <div class="mt-0.5 text-xs text-[#7E5454] tabular-nums">
                       Reg ${escapeHtml(claim.nomorRegistrasi)} · ${escapeHtml(claim.nomorPonsel)}
                     </div>
                   </td>
@@ -3433,7 +3734,7 @@ function doPost(e) {
                   </td>
 
                   <td class="px-2 py-4 align-top whitespace-nowrap">
-                    <span class="font-mono text-xs font-medium text-[#3D0C0C] tabular-nums">
+                    <span class="text-xs font-medium text-[#3D0C0C] tabular-nums">
                       ${escapeHtml((claim.periode || '').trim() || '-')}
                     </span>
                   </td>
@@ -3441,16 +3742,17 @@ function doPost(e) {
                   <td class="px-2 py-4 align-top">
                     <div class="font-medium text-[#3D0C0C] text-[13px]">
                       ${escapeHtml(claim.namaBank)} ·
-                      <span class="font-mono text-xs tabular-nums">${escapeHtml(claim.nomorRekening)}</span>
+                      <span class="text-xs font-semibold tabular-nums">${escapeHtml(claim.nomorRekening)}</span>
                     </div>
                     <div class="mt-0.5 text-xs text-[#7E5454]">
                       ${escapeHtml(claim.namaPemilikRekening)}
                     </div>
                   </td>
 
-                  <td class="px-2 py-4 align-top text-right whitespace-nowrap">
-                    <span class="font-mono font-bold text-[#8E1616] tabular-nums">
-                      ${escapeHtml(formatRupiah(claim.nominalKlaim))}
+                  <td class="px-2 py-4 align-top text-left whitespace-nowrap">
+                    <span class="inline-flex min-w-[118px] items-baseline justify-between gap-2 font-display font-bold text-[#8E1616] tabular-nums">
+                      <span>Rp</span>
+                      <span>${escapeHtml(formatRupiahNumber(claim.nominalKlaim))}</span>
                     </span>
                   </td>
 
@@ -3508,13 +3810,13 @@ function doPost(e) {
             <div class="overflow-x-auto">
               <table class="min-w-full text-left text-sm border-collapse">
                 <thead>
-                  <tr class="border-b border-[#8E1616]/10 font-mono text-[10px] uppercase tracking-[0.08em] text-[#8C5E5E]">
+                  <tr class="border-b border-[#8E1616]/10 text-[11px] uppercase tracking-[0.06em] text-[#8C5E5E]">
                     <th scope="col" class="pl-4 pr-2 py-3.5 font-semibold whitespace-nowrap">Tiket &amp; Tanggal</th>
                     <th scope="col" class="px-2 py-3.5 font-semibold whitespace-nowrap">Siswa</th>
                     <th scope="col" class="px-2 py-3.5 font-semibold whitespace-nowrap">Cabang &amp; Program</th>
                     <th scope="col" class="px-2 py-3.5 font-semibold whitespace-nowrap">Periode</th>
                     <th scope="col" class="px-2 py-3.5 font-semibold whitespace-nowrap">Rekening Tujuan</th>
-                    <th scope="col" class="px-2 py-3.5 font-semibold text-right whitespace-nowrap">Nominal Klaim</th>
+                    <th scope="col" class="px-2 py-3.5 font-semibold text-left whitespace-nowrap">Nominal Klaim</th>
                     <th scope="col" class="px-2 py-3.5 font-semibold whitespace-nowrap">Bukti Transfer</th>
                     <th scope="col" class="px-2 py-3.5 font-semibold whitespace-nowrap">Persetujuan Status</th>
                     <th scope="col" class="pl-2 pr-4 py-3.5 font-semibold whitespace-nowrap">Transfer &amp; Ponsel</th>
@@ -3538,17 +3840,17 @@ function doPost(e) {
           );
           const statusTabs = [
             'Semua',
-            ...CLAIM_STATUS_OPTIONS.map((s) => s.value),
+            ...CLAIM_STATUS_OPTIONS.filter((s) => s.value !== 'Ditolak').map((s) => s.value),
           ];
 
           return `
             <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 space-y-8">
               <div class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
                 <div>
-                  <p class="font-mono text-[11px] font-semibold uppercase tracking-[0.15em] text-[#8C5E5E]">
+                  <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8C5E5E]">
                     Portal Administrator Keuangan
                   </p>
-                  <h1 class="mt-1.5 text-3xl font-extrabold tracking-[-0.04em] text-[#8E1616] sm:text-5xl">
+                  <h1 class="mt-1.5 font-display text-3xl font-bold tracking-[-0.015em] text-[#8E1616] sm:text-[2.75rem] sm:leading-[1.12]">
                     Verifikasi Klaim Siswa
                   </h1>
                   <p class="mt-2 text-sm text-[#7E5454]">
@@ -3602,35 +3904,20 @@ function doPost(e) {
                 </div>
               </div>
 
-              <section id="ringkasan-admin" aria-label="Resume statistik pengajuan klaim" class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                <div class="rounded-[20px] border border-[#8E1616]/10 bg-white p-6">
-                  <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.15em] text-[#8C5E5E]">Total Klaim</p>
-                  <p data-testid="stat-total-klaim" class="mt-2 font-mono text-3xl font-extrabold text-[#8E1616] tabular-nums">${stats.totalKlaim}</p>
-                  <p class="mt-1.5 text-xs text-[#7E5454] tabular-nums">${stats.selesaiDitransfer} selesai ditransfer</p>
+              <section id="ringkasan-admin" aria-label="Resume statistik pengajuan klaim" class="grid grid-cols-1 gap-4 md:grid-cols-3">
+                <div class="flex items-center justify-between gap-4 rounded-[16px] border border-[#8E1616]/10 bg-white px-5 py-3.5">
+                  <p class="text-xs font-semibold uppercase tracking-[0.1em] text-[#8C5E5E] whitespace-nowrap">Total Klaim</p>
+                  <p data-testid="stat-total-klaim" class="font-display text-2xl font-bold tracking-tight text-[#8E1616] tabular-nums">${stats.totalKlaim}</p>
                 </div>
 
-                <div class="rounded-[20px] border border-[#8E1616]/10 bg-white p-6">
-                  <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.15em] text-[#8C5E5E]">Menunggu Verifikasi</p>
-                  <p data-testid="stat-menunggu" class="mt-2 font-mono text-3xl font-extrabold text-[#B22222] tabular-nums">${stats.menungguVerifikasi}</p>
-                  <p class="mt-1.5 text-xs text-[#7E5454] tabular-nums">
-                    ${
-                      stats.verifikasiAdmin > 0
-                        ? `${stats.verifikasiAdmin} dalam verifikasi admin`
-                        : 'Perlu pemeriksaan admin &amp; finance'
-                    }
-                  </p>
+                <div class="flex items-center justify-between gap-4 rounded-[16px] border border-[#8E1616]/10 bg-white px-5 py-3.5">
+                  <p class="text-xs font-semibold uppercase tracking-[0.1em] text-[#8C5E5E] whitespace-nowrap">Menunggu Verifikasi</p>
+                  <p data-testid="stat-menunggu" class="font-display text-2xl font-bold tracking-tight text-[#B22222] tabular-nums">${stats.menungguVerifikasi}</p>
                 </div>
 
-                <div class="rounded-[20px] border border-[#8E1616]/10 bg-white p-6">
-                  <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.15em] text-[#8C5E5E]">Disetujui</p>
-                  <p data-testid="stat-disetujui" class="mt-2 font-mono text-3xl font-extrabold text-[#8E1616] tabular-nums">${stats.disetujui}</p>
-                  <p class="mt-1.5 text-xs text-[#7E5454]">Siap diproses transfer balik</p>
-                </div>
-
-                <div class="rounded-[20px] border border-[#8E1616]/10 bg-white p-6">
-                  <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.15em] text-[#8C5E5E]">Total Nominal</p>
-                  <p data-testid="stat-total-nominal" class="mt-2 font-mono text-2xl font-extrabold text-[#8E1616] tabular-nums">${escapeHtml(formatRupiah(stats.totalNominal))}</p>
-                  <p class="mt-2 text-xs text-[#7E5454]">Akumulasi seluruh klaim tercatat</p>
+                <div class="flex items-center justify-between gap-4 rounded-[16px] border border-[#8E1616]/10 bg-white px-5 py-3.5">
+                  <p class="text-xs font-semibold uppercase tracking-[0.1em] text-[#8C5E5E] whitespace-nowrap">Disetujui</p>
+                  <p data-testid="stat-disetujui" class="font-display text-2xl font-bold tracking-tight text-[#8E1616] tabular-nums">${stats.disetujui}</p>
                 </div>
               </section>
 
@@ -3719,6 +4006,196 @@ function doPost(e) {
 
                 <div id="admin-table-container">
                   ${renderAdminTableBodyHtml(filteredClaims)}
+                </div>
+              </section>
+            </div>
+          `;
+        }
+
+        function renderPublicStatusTableBodyHtml(filteredClaims) {
+          if (state.isLoading) {
+            return `
+              <div class="p-6 space-y-3" aria-busy="true">
+                <div class="h-12 w-full animate-pulse rounded-xl bg-[#FEF9F9]"></div>
+                <div class="h-12 w-full animate-pulse rounded-xl bg-[#FEF9F9]"></div>
+                <div class="h-12 w-full animate-pulse rounded-xl bg-[#FEF9F9]"></div>
+              </div>
+            `;
+          }
+
+          if (state.loadError) {
+            return `
+              <div class="p-10 text-center space-y-3">
+                ${icon('alert-circle', 'mx-auto h-8 w-8 text-[#8E1616]')}
+                <p class="text-sm font-semibold text-[#3D0C0C]">${escapeHtml(state.loadError)}</p>
+                <button
+                  type="button"
+                  id="btn-public-status-retry"
+                  class="rounded-full border border-[#8E1616]/20 bg-white px-4 py-2 text-xs font-semibold text-[#3D0C0C] hover:bg-[#FFF0F0] cursor-pointer"
+                >
+                  Coba Muat Ulang
+                </button>
+              </div>
+            `;
+          }
+
+          if (filteredClaims.length === 0) {
+            const hasFilter =
+              state.publicSearchQuery || state.publicStatusFilter !== 'Semua';
+            return `
+              <div class="p-12 text-center space-y-2">
+                <p class="text-sm font-semibold text-[#3D0C0C]">Tidak ada data pengajuan yang sesuai</p>
+                <p class="text-xs text-[#7E5454]">
+                  Ubah kata kunci pencarian atau pilih tab status lainnya.
+                </p>
+                ${
+                  hasFilter
+                    ? `<button type="button" id="btn-reset-public-status-filters" class="mt-2 inline-flex rounded-full border border-[#8E1616]/20 bg-white px-4 py-1.5 text-xs font-semibold text-[#3D0C0C] hover:bg-[#FFF0F0] cursor-pointer">Reset Filter</button>`
+                    : ''
+                }
+              </div>
+            `;
+          }
+
+          const rowsHtml = filteredClaims
+            .map((claim) => {
+              const statusStyle =
+                STATUS_SELECT_STYLES[claim.status] ||
+                'border-[#8E1616]/20 bg-white text-[#3D0C0C]';
+
+              return `
+                <tr class="hover:bg-[#FEF9F9]/80 transition-colors">
+                  <td class="pl-5 pr-3 py-4 align-middle whitespace-nowrap">
+                    <span class="text-xs font-bold tracking-tight text-[#3D0C0C] tabular-nums">
+                      ${escapeHtml(claim.ticketNumber)}
+                    </span>
+                  </td>
+
+                  <td class="px-3 py-4 align-middle">
+                    <span class="font-semibold text-[#3D0C0C]">
+                      ${escapeHtml(claim.namaSiswa)}
+                    </span>
+                  </td>
+
+                  <td class="px-3 py-4 align-middle whitespace-nowrap">
+                    <span class="text-xs font-medium text-[#3D0C0C] tabular-nums">
+                      ${escapeHtml(claim.nomorRegistrasi || '-')}
+                    </span>
+                  </td>
+
+                  <td class="pl-3 pr-5 py-4 align-middle whitespace-nowrap">
+                    <span class="inline-flex items-center rounded-lg border px-2.5 py-1 text-xs font-semibold ${statusStyle}">
+                      ${escapeHtml(claim.status)}
+                    </span>
+                  </td>
+                </tr>
+              `;
+            })
+            .join('');
+
+          return `
+            <div class="overflow-x-auto">
+              <table class="min-w-full text-left text-sm border-collapse">
+                <thead>
+                  <tr class="border-b border-[#8E1616]/10 text-[11px] uppercase tracking-[0.06em] text-[#8C5E5E]">
+                    <th scope="col" class="pl-5 pr-3 py-3.5 font-semibold whitespace-nowrap">Nomor Tiket</th>
+                    <th scope="col" class="px-3 py-3.5 font-semibold whitespace-nowrap">Nama Siswa</th>
+                    <th scope="col" class="px-3 py-3.5 font-semibold whitespace-nowrap">Nomor Registrasi</th>
+                    <th scope="col" class="pl-3 pr-5 py-3.5 font-semibold whitespace-nowrap">Status</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[#8E1616]/5 bg-white">
+                  ${rowsHtml}
+                </tbody>
+              </table>
+            </div>
+          `;
+        }
+
+        function renderPublicStatusDashboard() {
+          const filteredClaims = filterPublicStatusClaims(
+            state.claims,
+            state.publicSearchQuery,
+            state.publicStatusFilter,
+          );
+          const statusTabs = [
+            'Semua',
+            ...CLAIM_STATUS_OPTIONS.filter((s) => s.value !== 'Ditolak').map((s) => s.value),
+          ];
+
+          return `
+            <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 space-y-8">
+              <div class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+                <div>
+                  <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8C5E5E]">
+                    Informasi Publik Pengajuan Klaim
+                  </p>
+                  <h1 class="mt-1.5 font-display text-3xl font-bold tracking-[-0.015em] text-[#8E1616] sm:text-[2.75rem] sm:leading-[1.12]">
+                    Status Klaim Siswa
+                  </h1>
+                  <p class="mt-2 text-sm text-[#7E5454]">
+                    Pantau progres verifikasi pengajuan klaim menggunakan nomor tiket, nama siswa, atau nomor registrasi.
+                  </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    id="btn-reload-public-status"
+                    ${state.isLoading ? 'disabled' : ''}
+                    class="inline-flex items-center gap-2 rounded-full border border-[#8E1616]/20 bg-white px-4 py-2.5 text-xs font-semibold text-[#3D0C0C] hover:bg-[#FFF0F0] disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    ${icon('refresh-cw', `h-3.5 w-3.5 text-[#8E1616] ${state.isLoading ? 'animate-spin' : ''}`)}
+                    Muat Ulang
+                  </button>
+                </div>
+              </div>
+
+              <section aria-label="Daftar status klaim siswa" class="rounded-[20px] border border-[#8E1616]/10 bg-white overflow-hidden">
+                <div class="border-b border-[#8E1616]/10 p-5 sm:p-6 space-y-4">
+                  <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                    <div class="relative flex-1 max-w-md">
+                      ${icon('search', 'pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8C5E5E]')}
+                      <input
+                        id="public-status-search-input"
+                        type="search"
+                        aria-label="Cari status klaim"
+                        value="${escapeHtml(state.publicSearchQuery)}"
+                        placeholder="Cari nomor tiket, nama siswa, atau no. registrasi..."
+                        class="block w-full rounded-full border border-[#8E1616]/15 bg-[#FEF9F9]/50 py-2 pl-10 pr-4 text-sm text-[#3D0C0C] placeholder:text-[#A37A7A] focus:border-[#8E1616] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#8E1616]/15"
+                      />
+                    </div>
+
+                    <span id="public-status-count-badge" class="text-xs text-[#8C5E5E] tabular-nums whitespace-nowrap">
+                      Menampilkan ${filteredClaims.length} dari ${state.claims.length} data
+                    </span>
+                  </div>
+
+                  <div role="tablist" aria-label="Filter status klaim publik" class="flex items-center gap-1 overflow-x-auto rounded-full bg-[#FEF9F9] border border-[#8E1616]/10 p-1 w-full sm:w-fit">
+                    ${statusTabs
+                      .map(
+                        (tab) => `
+                          <button
+                            type="button"
+                            role="tab"
+                            data-public-status-tab="${escapeHtml(tab)}"
+                            aria-selected="${state.publicStatusFilter === tab}"
+                            class="rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                              state.publicStatusFilter === tab
+                                ? 'bg-[#8E1616] text-white'
+                                : 'text-[#7E5454] hover:text-[#8E1616]'
+                            }"
+                          >
+                            ${escapeHtml(tab)}
+                          </button>
+                        `,
+                      )
+                      .join('')}
+                  </div>
+                </div>
+
+                <div id="public-status-table-container">
+                  ${renderPublicStatusTableBodyHtml(filteredClaims)}
                 </div>
               </section>
             </div>
@@ -3871,7 +4348,7 @@ function doPost(e) {
             <div class="space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="min-w-0">
-                  <h3 class="text-sm font-bold text-[#3D0C0C]">${escapeHtml(title)}</h3>
+                  <h3 class="font-display text-sm font-bold text-[#3D0C0C]">${escapeHtml(title)}</h3>
                   <p class="text-xs text-[#8C5E5E] tabular-nums break-all">
                     ${escapeHtml(file.name)}${file.size > 0 ? ` · ${formatFileSize(file.size)}` : ''}
                   </p>
@@ -3923,8 +4400,8 @@ function doPost(e) {
               <div class="max-h-[90vh] w-full max-w-5xl overflow-y-auto rounded-[20px] border border-[#8E1616]/15 bg-white shadow-xl">
                 <div class="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-[#8E1616]/10 bg-white px-6 py-4">
                   <div>
-                    <p class="font-mono text-xs font-semibold text-[#8E1616] tabular-nums">${escapeHtml(claim.ticketNumber)}</p>
-                    <h2 id="proof-modal-title" class="text-lg font-extrabold tracking-tight text-[#3D0C0C]">
+                    <p class="font-display text-xs font-bold tracking-[0.04em] text-[#8E1616] tabular-nums">${escapeHtml(claim.ticketNumber)}</p>
+                    <h2 id="proof-modal-title" class="font-display text-lg font-bold tracking-normal text-[#3D0C0C]">
                       Pratinjau Bukti &amp; Detail Klaim
                     </h2>
                   </div>
@@ -3936,29 +4413,29 @@ function doPost(e) {
                 <div class="space-y-6 p-6">
                   <dl class="grid grid-cols-1 gap-4 rounded-2xl border border-[#8E1616]/10 bg-[#FEF9F9] p-4 text-sm sm:grid-cols-3">
                     <div>
-                      <dt class="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8C5E5E]">Siswa</dt>
+                      <dt class="text-[11px] font-semibold uppercase tracking-[0.09em] text-[#8C5E5E]">Siswa</dt>
                       <dd class="mt-0.5 font-semibold text-[#3D0C0C]">${escapeHtml(claim.namaSiswa)}</dd>
-                      <dd class="font-mono text-xs text-[#7E5454] tabular-nums">
+                      <dd class="text-xs text-[#7E5454] tabular-nums">
                         Reg: ${escapeHtml(claim.nomorRegistrasi)} · ${escapeHtml(claim.nomorPonsel)}
                       </dd>
                     </div>
                     <div>
-                      <dt class="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8C5E5E]">Cabang, Program &amp; Periode</dt>
+                      <dt class="text-[11px] font-semibold uppercase tracking-[0.09em] text-[#8C5E5E]">Cabang, Program &amp; Periode</dt>
                       <dd class="mt-0.5 font-medium text-[#3D0C0C]">${escapeHtml(claim.cabang)}</dd>
                       <dd class="text-xs text-[#7E5454]">${escapeHtml(claim.programKursus)}</dd>
-                      <dd class="mt-0.5 font-mono text-xs text-[#8C5E5E] tabular-nums">
+                      <dd class="mt-0.5 text-xs text-[#8C5E5E] tabular-nums">
                         Periode: ${escapeHtml((claim.periode || '').trim() || '-')}
                       </dd>
                     </div>
                     <div>
-                      <dt class="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8C5E5E]">Nominal &amp; Rekening</dt>
-                      <dd class="mt-0.5 font-mono font-bold text-[#8E1616] tabular-nums">${escapeHtml(formatRupiah(claim.nominalKlaim))}</dd>
-                      <dd class="text-xs text-[#7E5454]">
+                      <dt class="text-[11px] font-semibold uppercase tracking-[0.09em] text-[#8C5E5E]">Nominal &amp; Rekening</dt>
+                      <dd class="mt-0.5 font-display text-base font-bold text-[#8E1616] tabular-nums">${escapeHtml(formatRupiah(claim.nominalKlaim))}</dd>
+                      <dd class="text-xs text-[#7E5454] tabular-nums">
                         ${escapeHtml(claim.namaBank)} ${escapeHtml(claim.nomorRekening)} (${escapeHtml(claim.namaPemilikRekening)})
                       </dd>
                     </div>
                     <div class="sm:col-span-3 border-t border-[#8E1616]/10 pt-3">
-                      <dt class="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8C5E5E]">Alasan Pengajuan Klaim</dt>
+                      <dt class="text-[11px] font-semibold uppercase tracking-[0.09em] text-[#8C5E5E]">Alasan Pengajuan Klaim</dt>
                       <dd class="mt-1 text-[#3D0C0C] leading-relaxed">${escapeHtml(claim.alasanKlaim)}</dd>
                       ${
                         formatPengajuSummary(claim)
@@ -4061,7 +4538,7 @@ function doPost(e) {
 
                 <div class="rounded-2xl border border-[#8E1616]/15 bg-[#FEF9F9] p-4 space-y-2.5">
                   <div class="flex items-center justify-between gap-2">
-                    <span class="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8C5E5E]">
+                    <span class="text-[11px] font-semibold uppercase tracking-[0.09em] text-[#8C5E5E]">
                       Rincian Klaim &amp; Bukti Transfer yang Dikirim
                     </span>
                     <button type="button" id="btn-copy-wa-msg" class="inline-flex items-center gap-1.5 rounded-full border border-[#8E1616]/20 bg-white px-3 py-1 text-xs font-semibold text-[#3D0C0C] hover:bg-[#FFF0F0] cursor-pointer">
@@ -4216,21 +4693,21 @@ function doPost(e) {
                 </div>
 
                 <fieldset class="rounded-2xl border border-[#8E1616]/10 bg-[#FEF9F9] p-4 space-y-2.5">
-                  <legend class="px-1 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8C5E5E]">
+                  <legend class="px-1 text-[11px] font-semibold uppercase tracking-[0.09em] text-[#8C5E5E]">
                     Opsi Tujuan Pengiriman Bukti &amp; Pesan
                   </legend>
                   <label class="flex items-start gap-2.5 text-sm text-[#3D0C0C] cursor-pointer">
                     <input id="chk-send-group" type="checkbox" ${rm.sendToGroup ? 'checked' : ''} class="mt-0.5 h-4 w-4 rounded border-[#8E1616]/30 accent-[#8E1616]" />
                     <span>
                       <strong class="font-semibold">Kirim ke Grup WhatsApp</strong>
-                      <span class="block font-mono text-[11px] text-[#7E5454] break-all">${escapeHtml(WHATSAPP_GROUP_URL)}</span>
+                      <span class="block text-xs text-[#7E5454] break-all">${escapeHtml(WHATSAPP_GROUP_URL)}</span>
                     </span>
                   </label>
                   <label class="flex items-center gap-2.5 text-sm text-[#3D0C0C] cursor-pointer">
                     <input id="chk-send-phone" type="checkbox" ${rm.sendToPhone ? 'checked' : ''} class="h-4 w-4 rounded border-[#8E1616]/30 accent-[#8E1616]" />
                     <span>
                       <strong class="font-semibold">Kirim ke Nomor Ponsel Siswa</strong>
-                      <span class="font-mono text-xs text-[#7E5454]">(${escapeHtml(claim.nomorPonsel)})</span>
+                      <span class="text-xs text-[#7E5454] tabular-nums">(${escapeHtml(claim.nomorPonsel)})</span>
                     </span>
                   </label>
                 </fieldset>
@@ -4281,8 +4758,8 @@ function doPost(e) {
               <div class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[20px] border border-[#8E1616]/15 bg-white shadow-xl">
                 <div class="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-[#8E1616]/10 bg-white px-6 py-4">
                   <div>
-                    <p class="font-mono text-xs font-semibold text-[#8E1616] tabular-nums">${escapeHtml(claim.ticketNumber)}</p>
-                    <h2 id="refund-modal-title" class="text-lg font-extrabold tracking-tight text-[#3D0C0C]">
+                    <p class="font-display text-xs font-bold tracking-[0.04em] text-[#8E1616] tabular-nums">${escapeHtml(claim.ticketNumber)}</p>
+                    <h2 id="refund-modal-title" class="font-display text-lg font-bold tracking-normal text-[#3D0C0C]">
                       Upload Bukti Transfer Klaim &amp; Kirim Pesan
                     </h2>
                   </div>
@@ -4314,11 +4791,11 @@ function doPost(e) {
 
                   <div class="grid grid-cols-1 gap-4 rounded-2xl border border-[#8E1616]/10 bg-[#FEF9F9] p-4 text-sm sm:grid-cols-2">
                     <div>
-                      <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8C5E5E]">
+                      <p class="text-[11px] font-semibold uppercase tracking-[0.09em] text-[#8C5E5E]">
                         Penerima &amp; Nomor Ponsel Terekam
                       </p>
                       <p class="mt-0.5 font-semibold text-[#3D0C0C]">${escapeHtml(claim.namaSiswa)}</p>
-                      <p class="font-mono text-xs font-semibold text-[#8E1616] tabular-nums">
+                      <p class="text-xs font-semibold text-[#8E1616] tabular-nums">
                         ${escapeHtml(claim.nomorPonsel)} (WA: +${escapeHtml(normalizedPhone)})
                       </p>
                       <p class="mt-0.5 text-xs text-[#7E5454] tabular-nums">
@@ -4326,11 +4803,11 @@ function doPost(e) {
                       </p>
                     </div>
                     <div>
-                      <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8C5E5E]">
+                      <p class="text-[11px] font-semibold uppercase tracking-[0.09em] text-[#8C5E5E]">
                         Rekening Tujuan &amp; Nominal
                       </p>
-                      <p class="mt-0.5 font-mono font-bold text-[#8E1616] tabular-nums">${escapeHtml(formatRupiah(claim.nominalKlaim))}</p>
-                      <p class="text-xs text-[#7E5454]">
+                      <p class="mt-0.5 font-display text-base font-bold text-[#8E1616] tabular-nums">${escapeHtml(formatRupiah(claim.nominalKlaim))}</p>
+                      <p class="text-xs text-[#7E5454] tabular-nums">
                         ${escapeHtml(claim.namaBank)} · ${escapeHtml(claim.nomorRekening)} (a.n. ${escapeHtml(claim.namaPemilikRekening)})
                       </p>
                     </div>
@@ -4351,7 +4828,7 @@ function doPost(e) {
               <div class="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-[20px] border border-[#8E1616]/15 bg-white shadow-xl">
                 <div class="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-[#8E1616]/10 bg-white px-6 py-4">
                   <div>
-                    <h2 id="gas-modal-title" class="text-lg font-extrabold tracking-tight text-[#3D0C0C]">
+                    <h2 id="gas-modal-title" class="font-display text-lg font-bold tracking-normal text-[#3D0C0C]">
                       Integrasi Google Apps Script (Sheets &amp; Drive)
                     </h2>
                     <p class="text-xs text-[#7E5454]">
@@ -4394,7 +4871,7 @@ function doPost(e) {
 
                   <div class="space-y-2">
                     <div class="flex items-center justify-between">
-                      <span class="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8C5E5E]">
+                      <span class="text-[11px] font-semibold uppercase tracking-[0.09em] text-[#8C5E5E]">
                         Template Google Apps Script (Code.gs)
                       </span>
                       <button type="button" id="btn-copy-gas-code" class="inline-flex items-center gap-1.5 rounded-full border border-[#8E1616]/20 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#3D0C0C] hover:bg-[#FFF0F0] cursor-pointer">
@@ -4420,6 +4897,8 @@ function doPost(e) {
           let mainHtml = '';
           if (state.mode === 'public') {
             mainHtml = state.submittedClaim ? renderTicketReceipt() : renderPublicForm();
+          } else if (state.mode === 'public-status') {
+            mainHtml = renderPublicStatusDashboard();
           } else if (state.mode === 'admin-pin') {
             mainHtml = renderAdminPinGate();
           } else if (state.mode === 'admin') {
@@ -4436,6 +4915,22 @@ function doPost(e) {
           `;
 
           bindEvents();
+        }
+
+        function refreshPublicStatusTableOnly() {
+          const tableContainer = document.getElementById('public-status-table-container');
+          const countBadge = document.getElementById('public-status-count-badge');
+          if (!tableContainer) return;
+          const filteredClaims = filterPublicStatusClaims(
+            state.claims,
+            state.publicSearchQuery,
+            state.publicStatusFilter,
+          );
+          tableContainer.innerHTML = renderPublicStatusTableBodyHtml(filteredClaims);
+          if (countBadge) {
+            countBadge.textContent = `Menampilkan ${filteredClaims.length} dari ${state.claims.length} data`;
+          }
+          bindPublicStatusTableUtilityEvents();
         }
 
         function refreshAdminTableOnly() {
@@ -4532,6 +5027,21 @@ function doPost(e) {
           }
         }
 
+        function bindPublicStatusTableUtilityEvents() {
+          const retryBtn = document.getElementById('btn-public-status-retry');
+          if (retryBtn) {
+            retryBtn.addEventListener('click', () => void loadAdminClaims());
+          }
+          const resetBtn = document.getElementById('btn-reset-public-status-filters');
+          if (resetBtn) {
+            resetBtn.addEventListener('click', () => {
+              state.publicSearchQuery = '';
+              state.publicStatusFilter = 'Semua';
+              render();
+            });
+          }
+        }
+
         function bindAdminTableRowEvents() {
           const tableContainer = document.getElementById('admin-table-container');
           if (!tableContainer) return;
@@ -4590,9 +5100,21 @@ function doPost(e) {
               render();
               try {
                 const updated = await updateClaimStatus(ticket, nextStatus, currentClaim);
-                state.claims = state.claims.map((item) =>
-                  item.ticketNumber === ticket ? updated : item,
-                );
+                if (nextStatus === 'Ditolak') {
+                  saveLocalDeletedTicket(ticket);
+                  state.claims = state.claims.filter((item) => item.ticketNumber !== ticket);
+                  if (state.previewClaim && state.previewClaim.ticketNumber === ticket) {
+                    state.previewClaim = null;
+                  }
+                  if (state.refundModal && state.refundModal.selectedTicket === ticket) {
+                    state.refundModal = null;
+                  }
+                  state.actionNotice = `Klaim ${ticket} diubah menjadi Ditolak dan dihapus dari dashboard (data tetap tersimpan di Google Sheets).`;
+                } else {
+                  state.claims = state.claims.map((item) =>
+                    item.ticketNumber === ticket ? updated : item,
+                  );
+                }
               } catch (err) {
                 state.actionError =
                   err instanceof Error ? err.message : 'Gagal memperbarui status pengajuan.';
@@ -4747,13 +5269,49 @@ function doPost(e) {
           if (brandLink) {
             brandLink.addEventListener('click', (e) => {
               e.preventDefault();
-              if (state.mode === 'admin-pin') {
+              if (state.mode === 'admin-pin' || state.mode === 'public-status') {
                 state.mode = 'public';
                 clearAdminUrlParam();
                 render();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
               } else {
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }
+            });
+          }
+
+          const openStatusBtn = document.getElementById('btn-open-status');
+          if (openStatusBtn) {
+            openStatusBtn.addEventListener('click', () => {
+              state.mode = 'public-status';
+              state.publicSearchQuery = '';
+              state.publicStatusFilter = 'Semua';
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+              void loadAdminClaims();
+            });
+          }
+
+          const exitStatusBtn = document.getElementById('btn-exit-status');
+          if (exitStatusBtn) {
+            exitStatusBtn.addEventListener('click', () => {
+              state.mode = 'public';
+              state.submittedClaim = null;
+              render();
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+          }
+
+          const openAdminBtn = document.getElementById('btn-open-admin');
+          if (openAdminBtn) {
+            openAdminBtn.addEventListener('click', () => {
+              state.mode = 'admin-pin';
+              state.pinInput = '';
+              state.pinShow = false;
+              state.pinError = null;
+              render();
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+              const pinEl = document.getElementById('admin-pin-input');
+              if (pinEl) pinEl.focus();
             });
           }
 
@@ -4765,14 +5323,6 @@ function doPost(e) {
               state.previewClaim = null;
               state.refundModal = null;
               clearAdminUrlParam();
-              render();
-            });
-          }
-
-          const headerGasBtn = document.getElementById('btn-header-gas');
-          if (headerGasBtn) {
-            headerGasBtn.addEventListener('click', () => {
-              state.showGasSetup = true;
               render();
             });
           }
@@ -4809,8 +5359,31 @@ function doPost(e) {
                 }
               });
             }
-            bindText('field-programKursus', 'programKursus');
-            bindText('field-periode', 'periode');
+            const programKursusEl = document.getElementById('field-programKursus');
+            if (programKursusEl) {
+              if (programKursusEl.tagName === 'SELECT') {
+                programKursusEl.addEventListener('change', (ev) => {
+                  state.form.programKursus = ev.target.value;
+                  clearPublicFieldError('programKursus');
+                });
+              } else {
+                bindText('field-programKursus', 'programKursus');
+              }
+            }
+            const programDetailEl = document.getElementById('field-programDetail');
+            if (programDetailEl) {
+              programDetailEl.addEventListener('change', (ev) => {
+                state.form.programDetail = ev.target.value;
+                clearPublicFieldError('programDetail');
+              });
+            }
+            const periodeEl = document.getElementById('field-periode');
+            if (periodeEl) {
+              periodeEl.addEventListener('change', (ev) => {
+                state.form.periode = ev.target.value;
+                clearPublicFieldError('periode');
+              });
+            }
             bindText('field-nomorRekening', 'nomorRekening', (v) => v.replace(/[^0-9]/g, ''));
             bindText('field-namaPemilikRekening', 'namaPemilikRekening', (v) => v.toUpperCase());
             bindText('field-alasanKlaim', 'alasanKlaim');
@@ -4844,8 +5417,29 @@ function doPost(e) {
             const cabangEl = document.getElementById('field-cabang');
             if (cabangEl) {
               cabangEl.addEventListener('change', (ev) => {
-                state.form.cabang = ev.target.value;
-                clearPublicFieldError('cabang');
+                const prevCfg = getBranchProgramConfig(state.form.cabang);
+                const nextCabang = ev.target.value;
+                state.form.cabang = nextCabang;
+                const nextCfg = getBranchProgramConfig(nextCabang);
+                if (nextCfg) {
+                  if (!nextCfg.programs.includes(state.form.programKursus)) {
+                    state.form.programKursus = '';
+                  }
+                  if (!nextCfg.details || !nextCfg.details.includes(state.form.programDetail)) {
+                    state.form.programDetail = '';
+                  }
+                } else {
+                  state.form.programDetail = '';
+                  if (prevCfg) {
+                    state.form.programKursus = '';
+                  }
+                }
+                delete state.form.errors.cabang;
+                delete state.form.errors.programKursus;
+                delete state.form.errors.programDetail;
+                render();
+                const restoredCabang = document.getElementById('field-cabang');
+                if (restoredCabang) restoredCabang.focus();
               });
             }
 
@@ -4938,6 +5532,7 @@ function doPost(e) {
                 nomorPonsel: f.nomorPonsel,
                 cabang: f.cabang,
                 programKursus: f.programKursus,
+                programDetail: f.programDetail,
                 periode: f.periode,
                 namaBank: resolvedBank,
                 nomorRekening: f.nomorRekening,
@@ -4973,6 +5568,7 @@ function doPost(e) {
                   nomorPonsel: '',
                   cabang: '',
                   programKursus: '',
+                  programDetail: '',
                   periode: '',
                   selectedBank: '',
                   customBank: '',
@@ -5162,6 +5758,32 @@ function doPost(e) {
             });
 
             bindAdminTableRowEvents();
+          }
+
+          // Public Status Dashboard events
+          if (state.mode === 'public-status') {
+            const reloadPublicBtn = document.getElementById('btn-reload-public-status');
+            if (reloadPublicBtn) {
+              reloadPublicBtn.addEventListener('click', () => void loadAdminClaims());
+            }
+
+            const publicSearchInput = document.getElementById('public-status-search-input');
+            if (publicSearchInput) {
+              publicSearchInput.addEventListener('input', (ev) => {
+                state.publicSearchQuery = ev.target.value;
+                refreshPublicStatusTableOnly();
+              });
+            }
+
+            document.querySelectorAll('button[data-public-status-tab]').forEach((tabBtn) => {
+              tabBtn.addEventListener('click', () => {
+                state.publicStatusFilter =
+                  tabBtn.getAttribute('data-public-status-tab') || 'Semua';
+                render();
+              });
+            });
+
+            bindPublicStatusTableUtilityEvents();
           }
 
           // Proof Preview Modal events & Google Drive multi-layer fallbacks
@@ -5539,13 +6161,13 @@ function doPost(e) {
         // Sinkronisasi navigasi browser terhadap parameter ?mode=admin
         window.addEventListener('popstate', () => {
           const wantAdmin = isAdminUrlMode();
-          if (wantAdmin && state.mode === 'public') {
+          if (wantAdmin && (state.mode === 'public' || state.mode === 'public-status')) {
             state.mode = 'admin-pin';
             state.pinInput = '';
             state.pinShow = false;
             state.pinError = null;
             render();
-          } else if (!wantAdmin && state.mode !== 'public') {
+          } else if (!wantAdmin && (state.mode === 'admin' || state.mode === 'admin-pin')) {
             state.mode = 'public';
             state.showGasSetup = false;
             state.previewClaim = null;

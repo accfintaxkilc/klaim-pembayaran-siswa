@@ -156,7 +156,16 @@
           },
           {
             branches: ['Pare - Offline'],
-            programs: ['IEP 1', 'IEP 2', 'IEP 3', 'EM 4', 'EMP 6', 'TOEFL'],
+            programs: [
+              'IEP 1',
+              'IEP 2',
+              'IEP 3',
+              'EM 4',
+              'EMP 6',
+              'TOEFL',
+              'Holiday 1 Minggu',
+              'Holiday 2 Minggu',
+            ],
             details: ['Reguler', 'Superior', 'AC'],
             detailLabel: 'Grade',
             detailRequiredText: '*',
@@ -1269,13 +1278,22 @@ function doPost(e) {
 
           const programCfg = getBranchProgramConfig(input.cabang);
           const programVal = String(input.programKursus || '').trim();
-          if (!programVal || (programCfg && !programCfg.programs.includes(programVal))) {
+          const programLainnyaVal = String(input.programKursusLainnya || '').trim();
+          if (
+            !programLainnyaVal &&
+            (!programVal || (programCfg && !programCfg.programs.includes(programVal)))
+          ) {
             errors.programKursus = programCfg
               ? 'Pilih program kursus terlebih dahulu.'
               : 'Program kursus wajib diisi.';
           }
 
-          if (programCfg && Array.isArray(programCfg.details) && programCfg.details.length > 0) {
+          if (
+            !programLainnyaVal &&
+            programCfg &&
+            Array.isArray(programCfg.details) &&
+            programCfg.details.length > 0
+          ) {
             const detailVal = String(input.programDetail || '').trim();
             if (!detailVal || !programCfg.details.includes(detailVal)) {
               errors.programDetail =
@@ -2388,12 +2406,20 @@ function doPost(e) {
           const formattedPhone = formatLocalPhoneNumber(input.nomorPonsel);
           const proofObj = input.buktiTransferSebelumnya || null;
           const programCfg = getBranchProgramConfig(input.cabang);
-          const combinedProgramKursus =
+          const baseProgramKursus =
             programCfg &&
             Array.isArray(programCfg.details) &&
             String(input.programDetail || '').trim()
-              ? `${input.programKursus.trim()} - ${String(input.programDetail || '').trim()}`
-              : input.programKursus.trim();
+              ? [String(input.programKursus || '').trim(), String(input.programDetail || '').trim()]
+                  .filter(Boolean)
+                  .join(' - ')
+              : String(input.programKursus || '').trim();
+          const customProgramKursus = String(input.programKursusLainnya || '').trim();
+          const combinedProgramKursus = customProgramKursus
+            ? baseProgramKursus
+              ? `${baseProgramKursus} (${customProgramKursus})`
+              : customProgramKursus
+            : baseProgramKursus;
 
           const record = {
             id,
@@ -2737,6 +2763,7 @@ function doPost(e) {
             cabang: '',
             programKursus: '',
             programDetail: '',
+            programKursusLainnya: '',
             periode: '',
             selectedBank: '',
             customBank: '',
@@ -3166,6 +3193,23 @@ function doPost(e) {
                           </div>
                         `;
                       })()}
+
+                      <div class="sm:col-span-2">
+                        <label for="field-programKursusLainnya" class="block text-sm font-semibold text-[#3D0C0C]">
+                          Program Kursus &amp; Grade Lainnya
+                          <span class="ml-1 text-xs font-normal text-[#8C5E5E]">(Opsional)</span>
+                        </label>
+                        <input
+                          id="field-programKursusLainnya"
+                          type="text"
+                          value="${escapeHtml(f.programKursusLainnya)}"
+                          placeholder="Contoh: Paket Bundling Kamar AC 1 Bulan"
+                          class="${fieldInputClass(false, 'placeholder:text-[#A37A7A]')}"
+                        />
+                        <p class="mt-1.5 text-xs text-[#7E5454]">
+                          Diisi jika program kursus atau grade tidak ada di list pilihan di atas (tidak wajib diisi).
+                        </p>
+                      </div>
                     </div>
                   </section>
 
@@ -3395,6 +3439,22 @@ function doPost(e) {
                 </form>
 
                 <aside class="order-1 md:order-2 md:col-span-5 lg:col-span-4 md:sticky md:top-[92px] md:max-h-[calc(100vh-112px)] md:overflow-y-auto rounded-[20px] border border-[#8E1616]/10 bg-white p-6 sm:p-7 space-y-5">
+                  <div class="pb-4 border-b border-[#8E1616]/10">
+                    <a
+                      id="btn-sop-klaim"
+                      href="https://docs.google.com/document/d/1WgcMt6NEvVaxfjQbEB8FH3udAGulztPZ/edit"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="flex w-full items-center justify-between gap-3 rounded-full bg-[#8E1616] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#731111] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8E1616]"
+                    >
+                      <span class="inline-flex items-center gap-2">
+                        ${icon('file-text', 'h-3.5 w-3.5')}
+                        SOP Klaim
+                      </span>
+                      ${icon('external-link', 'h-3.5 w-3.5 opacity-85')}
+                    </a>
+                  </div>
+
                   <div>
                     <h2 class="font-display text-lg font-bold tracking-normal text-[#3D0C0C]">
                       Ketentuan Pengajuan
@@ -5373,6 +5433,16 @@ function doPost(e) {
                 clearPublicFieldError('programDetail');
               });
             }
+            const programLainnyaEl = document.getElementById('field-programKursusLainnya');
+            if (programLainnyaEl) {
+              programLainnyaEl.addEventListener('input', (ev) => {
+                state.form.programKursusLainnya = ev.target.value;
+                if (String(ev.target.value || '').trim()) {
+                  clearPublicFieldError('programKursus');
+                  clearPublicFieldError('programDetail');
+                }
+              });
+            }
             const periodeEl = document.getElementById('field-periode');
             if (periodeEl) {
               periodeEl.addEventListener('change', (ev) => {
@@ -5529,6 +5599,7 @@ function doPost(e) {
                 cabang: f.cabang,
                 programKursus: f.programKursus,
                 programDetail: f.programDetail,
+                programKursusLainnya: f.programKursusLainnya,
                 periode: f.periode,
                 namaBank: resolvedBank,
                 nomorRekening: f.nomorRekening,
@@ -5565,6 +5636,7 @@ function doPost(e) {
                   cabang: '',
                   programKursus: '',
                   programDetail: '',
+                  programKursusLainnya: '',
                   periode: '',
                   selectedBank: '',
                   customBank: '',

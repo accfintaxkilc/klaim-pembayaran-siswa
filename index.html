@@ -257,6 +257,39 @@
         animation: neoLogoBorderGlow 2.8s ease-in-out infinite;
       }
 
+      .report-table-scroll {
+        overflow-x: auto;
+        overflow-y: auto;
+        max-height: 70vh;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior-x: contain;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(142, 22, 22, 0.35) rgba(142, 22, 22, 0.06);
+      }
+
+      .report-table-scroll::-webkit-scrollbar {
+        height: 9px;
+        width: 9px;
+      }
+
+      .report-table-scroll::-webkit-scrollbar-track {
+        background: rgba(142, 22, 22, 0.05);
+        border-radius: 9999px;
+      }
+
+      .report-table-scroll::-webkit-scrollbar-thumb {
+        background: rgba(142, 22, 22, 0.32);
+        border-radius: 9999px;
+        border: 2px solid transparent;
+        background-clip: content-box;
+      }
+
+      .report-table-scroll::-webkit-scrollbar-thumb:hover {
+        background: rgba(142, 22, 22, 0.55);
+        border: 2px solid transparent;
+        background-clip: content-box;
+      }
+
       .neo-dot-pulse {
         animation: neoPulseRing 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
       }
@@ -4963,7 +4996,7 @@ function doPost(e) {
 
               return `
                 <tr class="hover:bg-[#FEF9F9]/85 transition-colors">
-                  <td class="pl-4 pr-2 py-4 align-top whitespace-nowrap">
+                  <td class="min-w-[162px] pl-5 pr-3 py-4 align-top whitespace-nowrap">
                     <div class="font-mono text-xs font-bold tracking-tight text-[#3D0C0C] tabular-nums">
                       ${escapeHtml(claim.ticketNumber)}
                     </div>
@@ -4972,32 +5005,32 @@ function doPost(e) {
                     </div>
                   </td>
 
-                  <td class="px-2 py-4 align-top">
+                  <td class="min-w-[230px] px-3 py-4 align-top whitespace-nowrap">
                     <div class="font-semibold text-[#3D0C0C]">${escapeHtml(claim.namaSiswa)}</div>
                     <div class="mt-0.5 font-mono text-[11px] text-[#7E5454] tabular-nums">
                       Reg ${escapeHtml(claim.nomorRegistrasi)} · ${escapeHtml(claim.nomorPonsel)}
                     </div>
                   </td>
 
-                  <td class="px-2 py-4 align-top">
+                  <td class="min-w-[240px] px-3 py-4 align-top whitespace-nowrap">
                     <div class="font-medium text-[#3D0C0C]">${escapeHtml(claim.cabang)}</div>
-                    <div class="mt-0.5 text-xs text-[#7E5454] max-w-[140px] truncate" title="${escapeHtml(claim.programKursus)}">
+                    <div class="mt-0.5 text-xs text-[#7E5454]" title="${escapeHtml(claim.programKursus)}">
                       ${escapeHtml(claim.programKursus)}
                     </div>
                     ${
                       formatPengajuSummary(claim)
-                        ? `<div class="mt-1 text-[11px] font-medium leading-snug text-[#8E1616]/90 max-w-[148px] break-words">${escapeHtml(formatPengajuSummary(claim))}</div>`
+                        ? `<div class="mt-1 text-[11px] font-medium leading-snug text-[#8E1616]/90">${escapeHtml(formatPengajuSummary(claim))}</div>`
                         : ''
                     }
                   </td>
 
-                  <td class="px-2 py-4 align-top whitespace-nowrap">
+                  <td class="min-w-[105px] px-3 py-4 align-top whitespace-nowrap">
                     <span class="text-xs font-medium text-[#3D0C0C] tabular-nums">
                       ${escapeHtml((claim.periode || '').trim() || '-')}
                     </span>
                   </td>
 
-                  <td class="px-2 py-4 align-top">
+                  <td class="min-w-[240px] px-3 py-4 align-top whitespace-nowrap">
                     <div class="space-y-0.5">
                       <div class="flex items-center gap-1 text-[13px] font-medium text-[#3D0C0C]">
                         <span>${escapeHtml(claim.namaBank)}</span>
@@ -5014,7 +5047,7 @@ function doPost(e) {
                     </div>
                   </td>
 
-                  <td class="px-2 py-4 align-top text-left whitespace-nowrap">
+                  <td class="min-w-[170px] px-3 py-4 align-top text-left whitespace-nowrap">
                     <div class="inline-flex items-center gap-1">
                       <span class="inline-flex min-w-[118px] items-baseline justify-between gap-2 font-display font-bold text-[#8E1616] tabular-nums">
                         <span>Rp</span>
@@ -5024,7 +5057,7 @@ function doPost(e) {
                     </div>
                   </td>
 
-                  <td class="px-2 py-4 align-top whitespace-nowrap">
+                  <td class="min-w-[125px] px-3 py-4 align-top whitespace-nowrap">
                     <button
                       type="button"
                       data-action="preview"
@@ -5037,14 +5070,14 @@ function doPost(e) {
                     </button>
                   </td>
 
-                  <td class="px-2 py-4 align-top whitespace-nowrap">
+                  <td class="min-w-[186px] px-3 py-4 align-top whitespace-nowrap">
                     <select
                       data-action="status-change"
                       data-ticket="${escapeHtml(claim.ticketNumber)}"
                       aria-label="${escapeHtml(t('thApproval'))} ${escapeHtml(claim.ticketNumber)}"
                       ${isUpdating || isLockedTransferred ? 'disabled' : ''}
                       ${isLockedTransferred ? `aria-disabled="true" title="${escapeHtml(t('lockedStatusTitle'))}"` : ''}
-                      class="w-[140px] rounded-xl border px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#8E1616]/20 ${isLockedTransferred ? 'cursor-not-allowed disabled:opacity-100' : 'cursor-pointer'} ${statusStyle}"
+                      class="w-[168px] rounded-xl border px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#8E1616]/20 ${isLockedTransferred ? 'cursor-not-allowed disabled:opacity-100' : 'cursor-pointer'} ${statusStyle}"
                     >
                       ${CLAIM_STATUS_OPTIONS.map(
                         (opt) =>
@@ -5053,7 +5086,7 @@ function doPost(e) {
                     </select>
                   </td>
 
-                  <td class="pl-2 pr-4 py-4 align-top whitespace-nowrap">
+                  <td class="min-w-[168px] pl-3 pr-5 py-4 align-top whitespace-nowrap">
                     <button
                       type="button"
                       data-action="refund"
@@ -5075,19 +5108,19 @@ function doPost(e) {
             .join('');
 
           return `
-            <div class="overflow-x-auto">
-              <table class="min-w-full text-left text-sm border-collapse">
-                <thead>
-                  <tr class="border-b border-[#8E1616]/10 bg-[#FEF9F9]/75 font-mono text-[10px] uppercase tracking-[0.09em] text-[#8C5E5E]">
-                    <th scope="col" class="pl-4 pr-2 py-3.5 font-semibold whitespace-nowrap">${escapeHtml(t('thTicketDate'))}</th>
-                    <th scope="col" class="px-2 py-3.5 font-semibold whitespace-nowrap">${escapeHtml(t('thStudent'))}</th>
-                    <th scope="col" class="px-2 py-3.5 font-semibold whitespace-nowrap">${escapeHtml(t('thBranchProg'))}</th>
-                    <th scope="col" class="px-2 py-3.5 font-semibold whitespace-nowrap">${escapeHtml(t('thPeriod'))}</th>
-                    <th scope="col" class="px-2 py-3.5 font-semibold whitespace-nowrap">${escapeHtml(t('thBankAcc'))}</th>
-                    <th scope="col" class="px-2 py-3.5 font-semibold text-left whitespace-nowrap">${escapeHtml(t('thClaimAmount'))}</th>
-                    <th scope="col" class="px-2 py-3.5 font-semibold whitespace-nowrap">${escapeHtml(t('thProof'))}</th>
-                    <th scope="col" class="px-2 py-3.5 font-semibold whitespace-nowrap">${escapeHtml(t('thApproval'))}</th>
-                    <th scope="col" class="pl-2 pr-4 py-3.5 font-semibold whitespace-nowrap">${escapeHtml(t('thTransferPhone'))}</th>
+            <div class="report-table-scroll">
+              <table class="w-max min-w-full text-left text-sm border-collapse">
+                <thead class="sticky top-0 z-10 bg-[#FEF9F9] shadow-[inset_0_-1px_0_rgba(142,22,22,0.10)]">
+                  <tr class="font-mono text-[10px] uppercase tracking-[0.09em] text-[#8C5E5E]">
+                    <th scope="col" class="min-w-[162px] pl-5 pr-3 py-3.5 font-semibold whitespace-nowrap">${escapeHtml(t('thTicketDate'))}</th>
+                    <th scope="col" class="min-w-[230px] px-3 py-3.5 font-semibold whitespace-nowrap">${escapeHtml(t('thStudent'))}</th>
+                    <th scope="col" class="min-w-[240px] px-3 py-3.5 font-semibold whitespace-nowrap">${escapeHtml(t('thBranchProg'))}</th>
+                    <th scope="col" class="min-w-[105px] px-3 py-3.5 font-semibold whitespace-nowrap">${escapeHtml(t('thPeriod'))}</th>
+                    <th scope="col" class="min-w-[240px] px-3 py-3.5 font-semibold whitespace-nowrap">${escapeHtml(t('thBankAcc'))}</th>
+                    <th scope="col" class="min-w-[170px] px-3 py-3.5 font-semibold text-left whitespace-nowrap">${escapeHtml(t('thClaimAmount'))}</th>
+                    <th scope="col" class="min-w-[125px] px-3 py-3.5 font-semibold whitespace-nowrap">${escapeHtml(t('thProof'))}</th>
+                    <th scope="col" class="min-w-[186px] px-3 py-3.5 font-semibold whitespace-nowrap">${escapeHtml(t('thApproval'))}</th>
+                    <th scope="col" class="min-w-[168px] pl-3 pr-5 py-3.5 font-semibold whitespace-nowrap">${escapeHtml(t('thTransferPhone'))}</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-[#8E1616]/5 bg-white">
@@ -5368,25 +5401,25 @@ function doPost(e) {
 
               return `
                 <tr class="hover:bg-[#FEF9F9]/85 transition-colors">
-                  <td class="pl-5 pr-3 py-4 align-middle whitespace-nowrap">
+                  <td class="min-w-[165px] pl-5 pr-3 py-4 align-middle whitespace-nowrap">
                     <span class="font-mono text-xs font-bold tracking-tight text-[#3D0C0C] tabular-nums">
                       ${escapeHtml(claim.ticketNumber)}
                     </span>
                   </td>
 
-                  <td class="px-3 py-4 align-middle">
+                  <td class="min-w-[230px] px-3 py-4 align-middle whitespace-nowrap">
                     <span class="font-semibold text-[#3D0C0C]">
                       ${escapeHtml(claim.namaSiswa)}
                     </span>
                   </td>
 
-                  <td class="px-3 py-4 align-middle whitespace-nowrap">
+                  <td class="min-w-[140px] px-3 py-4 align-middle whitespace-nowrap">
                     <span class="font-mono text-xs font-medium text-[#3D0C0C] tabular-nums">
                       ${escapeHtml(claim.nomorRegistrasi || '-')}
                     </span>
                   </td>
 
-                  <td class="pl-3 pr-5 py-4 align-middle whitespace-nowrap">
+                  <td class="min-w-[185px] pl-3 pr-5 py-4 align-middle whitespace-nowrap">
                     <span class="inline-flex items-center rounded-xl border px-2.5 py-1 text-xs font-semibold ${statusStyle}">
                       ${escapeHtml(getStatusLabel(claim.status))}
                     </span>
@@ -5397,14 +5430,14 @@ function doPost(e) {
             .join('');
 
           return `
-            <div class="overflow-x-auto">
-              <table class="min-w-full text-left text-sm border-collapse">
-                <thead>
-                  <tr class="border-b border-[#8E1616]/10 bg-[#FEF9F9]/75 font-mono text-[10px] uppercase tracking-[0.09em] text-[#8C5E5E]">
-                    <th scope="col" class="pl-5 pr-3 py-3.5 font-semibold whitespace-nowrap">${escapeHtml(t('thTicketNo'))}</th>
-                    <th scope="col" class="px-3 py-3.5 font-semibold whitespace-nowrap">${escapeHtml(t('thStudentName'))}</th>
-                    <th scope="col" class="px-3 py-3.5 font-semibold whitespace-nowrap">${escapeHtml(t('thRegNo'))}</th>
-                    <th scope="col" class="pl-3 pr-5 py-3.5 font-semibold whitespace-nowrap">${escapeHtml(t('thStatus'))}</th>
+            <div class="report-table-scroll">
+              <table class="min-w-[720px] w-full text-left text-sm border-collapse">
+                <thead class="sticky top-0 z-10 bg-[#FEF9F9] shadow-[inset_0_-1px_0_rgba(142,22,22,0.10)]">
+                  <tr class="font-mono text-[10px] uppercase tracking-[0.09em] text-[#8C5E5E]">
+                    <th scope="col" class="min-w-[165px] pl-5 pr-3 py-3.5 font-semibold whitespace-nowrap">${escapeHtml(t('thTicketNo'))}</th>
+                    <th scope="col" class="min-w-[230px] px-3 py-3.5 font-semibold whitespace-nowrap">${escapeHtml(t('thStudentName'))}</th>
+                    <th scope="col" class="min-w-[140px] px-3 py-3.5 font-semibold whitespace-nowrap">${escapeHtml(t('thRegNo'))}</th>
+                    <th scope="col" class="min-w-[185px] pl-3 pr-5 py-3.5 font-semibold whitespace-nowrap">${escapeHtml(t('thStatus'))}</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-[#8E1616]/5 bg-white">

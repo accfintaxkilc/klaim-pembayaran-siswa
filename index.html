@@ -197,6 +197,66 @@
         animation: neoModalIn 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
       }
 
+      @keyframes neoMarqueeScroll {
+        0% {
+          transform: translate3d(0, 0, 0);
+        }
+        100% {
+          transform: translate3d(-50%, 0, 0);
+        }
+      }
+
+      .announcement-marquee-viewport {
+        -webkit-mask-image: linear-gradient(
+          to right,
+          transparent 0%,
+          #000 20px,
+          #000 calc(100% - 20px),
+          transparent 100%
+        );
+        mask-image: linear-gradient(
+          to right,
+          transparent 0%,
+          #000 20px,
+          #000 calc(100% - 20px),
+          transparent 100%
+        );
+      }
+
+      .announcement-marquee-track {
+        display: flex;
+        width: max-content;
+        will-change: transform;
+        animation: neoMarqueeScroll 54s linear infinite;
+      }
+
+      .announcement-marquee-item {
+        display: inline-flex;
+        align-items: center;
+        white-space: nowrap;
+        padding-right: 15ch;
+      }
+
+      @keyframes neoLogoBorderGlow {
+        0%, 100% {
+          border-color: rgba(142, 22, 22, 0.25);
+          box-shadow:
+            0 2px 8px -2px rgba(142, 22, 22, 0.08),
+            0 0 0 0 rgba(142, 22, 22, 0);
+        }
+        50% {
+          border-color: rgba(185, 28, 28, 0.95);
+          box-shadow:
+            0 0 14px 1px rgba(185, 28, 28, 0.36),
+            0 0 4px 0 rgba(185, 28, 28, 0.42);
+        }
+      }
+
+      .logo-border-glow {
+        border: 1px solid rgba(142, 22, 22, 0.45);
+        animation: neoLogoBorderGlow 2.8s ease-in-out infinite;
+      }
+
       .neo-dot-pulse {
         animation: neoPulseRing 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
       }
@@ -1091,7 +1151,7 @@ function doPost(e) {
     setByAliases(['tiket', 'ticketid', 'notiket', 'nomortiket', 'ticketnumber'], finalTicketId);
     setByAliases(['waktu', 'tanggalpengajuan', 'createdat', 'timestamp', 'tanggal'], formattedCreatedAt);
     setByAliases(['diperbarui', 'updatedat'], nowWib);
-    setByAliases(['namasiswa', 'namalengkap', 'nama'], String(payload.namaSiswa || '').trim());
+    setByAliases(['namasiswa', 'namalengkap', 'nama'], String(payload.namaSiswa || '').trim().toLowerCase().replace(/(^|[\s\-./])(\S)/g, (_, s, c) => s + c.toUpperCase()));
     setByAliases(['noregist', 'noregistrasi', 'nomorregistrasi', 'regist'], formattedReg);
     setByAliases(['noponsel', 'nomorponsel', 'nohp', 'nowa', 'whatsapp'], formattedPhone);
     if (findCol_(headers, ['cabang']) !== -1) {
@@ -1181,6 +1241,7 @@ function doPost(e) {
           copyright: '<circle cx="12" cy="12" r="10"/><path d="M14.83 14.83a4 4 0 1 1 0-5.66"/>',
           'arrow-up-right': '<path d="M7 7h10v10"/><path d="M7 17 17 7"/>',
           'shield-check': '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+          radio: '<path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/>',
         };
 
         function icon(name, classes = 'h-4 w-4') {
@@ -1940,6 +2001,12 @@ function doPost(e) {
 
         function buildWhatsAppShareTextUrl(message) {
           return `https://wa.me/?text=${encodeURIComponent(message)}`;
+        }
+
+        function formatTitleCaseName(value) {
+          return String(value ?? '')
+            .toLowerCase()
+            .replace(/(^|[\s\-./])(\S)/g, (_, sep, ch) => sep + ch.toUpperCase());
         }
 
         async function copyTextToClipboardSafe(text) {
@@ -2734,7 +2801,7 @@ function doPost(e) {
             ticketNumber,
             createdAt: formattedCreatedAt,
             updatedAt: formattedCreatedAt,
-            namaSiswa: input.namaSiswa.trim(),
+            namaSiswa: formatTitleCaseName(input.namaSiswa.trim()),
             nomorRegistrasi: input.nomorRegistrasi.trim(),
             nomorPonsel: formattedPhone,
             cabang: input.cabang.trim(),
@@ -3082,8 +3149,12 @@ function doPost(e) {
             langId: 'Bahasa Indonesia',
             langEn: 'English',
             footerCopyright: '2026 Akuntansi & Keuangan KILC',
+            announcementRegionAria: 'Pengumuman batas waktu pengajuan klaim',
+            announcementBadge: 'Pengumuman',
+            announcementTickerText:
+              'Batas waktu pengajuan klaim setiap hari pukul 10.00 WIB — pengajuan setelah pukul 10.00 WIB ditutup untuk hari ini dan akan diproses pada hari kerja berikutnya.',
 
-            heroEyebrow: 'Kampung Inggris Language Center',
+            heroEyebrow: 'PT KAMPUNG INGGRIS LANGUAGE CENTER',
             heroTitle: 'Pengajuan Klaim Kelebihan Pembayaran',
             heroDesc:
               'Ajukan pengembalian kelebihan dana secara terstruktur dengan data siswa, rekening tujuan, dan bukti bayar yang terverifikasi untuk penerbitan tiket otomatis.',
@@ -3253,6 +3324,11 @@ function doPost(e) {
             btnPreview: 'Pratinjau',
             btnSentEdit: 'Terkirim / Ubah',
             btnUploadSend: 'Upload & Kirim',
+            copyBankLabel: 'Salin nama bank',
+            copyAccountNoLabel: 'Salin nomor rekening',
+            copyAccountHolderLabel: 'Salin nama pemilik rekening',
+            copyNominalLabel: 'Salin nominal klaim',
+            copiedLabel: 'Tersalin',
             lockedStatusTitle: 'Status sudah Selesai / Ditransfer dan dikunci',
             tabAll: 'Semua',
 
@@ -3360,8 +3436,12 @@ function doPost(e) {
             langId: 'Bahasa Indonesia',
             langEn: 'English',
             footerCopyright: '2026 KILC Accounting & Finance',
+            announcementRegionAria: 'Claim submission cut-off announcement',
+            announcementBadge: 'Notice',
+            announcementTickerText:
+              'Daily claim submission cut-off is 10:00 AM WIB — submissions received after 10:00 AM WIB are closed for the day and will be processed on the next working day.',
 
-            heroEyebrow: 'Kampung Inggris Language Center',
+            heroEyebrow: 'PT KAMPUNG INGGRIS LANGUAGE CENTER',
             heroTitle: 'Overpayment Claim Submission',
             heroDesc:
               'Submit overpayment refund requests seamlessly with verified student records, destination bank details, and payment proof for instant ticket issuance.',
@@ -3531,6 +3611,11 @@ function doPost(e) {
             btnPreview: 'Preview',
             btnSentEdit: 'Sent / Edit',
             btnUploadSend: 'Upload & Send',
+            copyBankLabel: 'Copy bank name',
+            copyAccountNoLabel: 'Copy account number',
+            copyAccountHolderLabel: 'Copy account holder name',
+            copyNominalLabel: 'Copy claim amount',
+            copiedLabel: 'Copied',
             lockedStatusTitle: 'Status is Completed / Transferred and locked',
             tabAll: 'All',
 
@@ -3856,25 +3941,63 @@ function doPost(e) {
             `;
           }
 
+          const tickerText = escapeHtml(t('announcementTickerText'));
+          const tickerGroupHtml = Array.from({ length: 3 })
+            .map(() => `<span class="announcement-marquee-item">${tickerText}</span>`)
+            .join('');
+
           return `
             <header class="no-print sticky top-0 z-30 border-b border-[#8E1616]/12 bg-[#FEF9F9]/85 backdrop-blur-xl">
               <div class="mx-auto flex h-[68px] sm:h-[74px] max-w-7xl items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6 lg:px-8">
                 <a
                   href="#top"
                   id="brand-link"
-                  class="group inline-flex items-center gap-2 sm:gap-3 text-[#3D0C0C] hover:text-[#8E1616] transition-colors whitespace-nowrap shrink-0"
+                  class="group inline-flex items-center gap-3 sm:gap-3.5 text-[#3D0C0C] hover:text-[#8E1616] transition-colors whitespace-nowrap shrink-0"
                 >
-                  <img
-                    src="${COMPANY_LOGO_DATA_URI}"
-                    alt="Kampung Inggris Language Center"
-                    class="h-7 sm:h-10 w-auto object-contain shrink-0 transition-transform duration-200 ease-neo group-hover:scale-[1.03]"
-                  />
-                  <span class="hidden sm:inline-block h-5 w-px bg-[#8E1616]/15" aria-hidden="true"></span>
-                  <span class="hidden md:inline font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8C5E5E]">
-                    ${escapeHtml(t('brandPortal'))}
+                  <span
+                    class="logo-border-glow inline-flex items-center justify-center rounded-[14px] sm:rounded-[18px] bg-white px-2.5 py-1.5 sm:px-3.5 sm:py-1.5 transition-transform duration-200 ease-neo group-hover:scale-[1.03]"
+                  >
+                    <img
+                      src="${COMPANY_LOGO_DATA_URI}"
+                      alt="Kampung Inggris Language Center"
+                      class="h-6 sm:h-9 w-auto object-contain shrink-0"
+                    />
+                  </span>
+                  <span class="hidden md:flex flex-col justify-center leading-none">
+                    <span class="font-display text-[17px] lg:text-[18px] font-extrabold uppercase tracking-[0.02em] text-[#3D0C0C] transition-colors group-hover:text-[#8E1616]">
+                      ${escapeHtml(t('brandPortal'))}
+                    </span>
+                    <span class="mt-1 text-[10px] lg:text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#7E5454]">
+                      ${escapeHtml(t('heroEyebrow'))}
+                    </span>
                   </span>
                 </a>
                 ${rightHeaderHtml}
+              </div>
+
+              <div
+                id="announcement-ticker-bar"
+                role="region"
+                aria-label="${escapeHtml(t('announcementRegionAria'))}"
+                class="border-t border-white/10 bg-gradient-to-r from-[#751010] via-[#8E1616] to-[#751010] text-white"
+              >
+                <div class="mx-auto flex h-8 sm:h-9 max-w-7xl items-center gap-2.5 sm:gap-3.5 px-3 sm:px-6 lg:px-8">
+                  <span
+                    id="announcement-broadcast-icon"
+                    title="${escapeHtml(t('announcementBadge'))}"
+                    aria-label="${escapeHtml(t('announcementBadge'))}"
+                    class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-white/14 text-white ring-1 ring-inset ring-white/20"
+                  >
+                    ${icon('radio', 'h-3.5 w-3.5')}
+                  </span>
+                  <span class="h-3.5 w-px shrink-0 bg-white/20" aria-hidden="true"></span>
+                  <div class="announcement-marquee-viewport min-w-0 flex-1 overflow-hidden">
+                    <div class="announcement-marquee-track text-[11.5px] sm:text-xs font-medium tracking-[0.01em] text-white/95">
+                      <div class="flex shrink-0 items-center">${tickerGroupHtml}</div>
+                      <div class="flex shrink-0 items-center" aria-hidden="true">${tickerGroupHtml}</div>
+                    </div>
+                  </div>
+                </div>
               </div>
             </header>
           `;
@@ -4008,11 +4131,7 @@ function doPost(e) {
             <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8 neo-reveal">
               <div class="mb-9 grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-end">
                 <div class="lg:col-span-7">
-                  <div class="inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#8E1616]">
-                    <span class="h-1.5 w-1.5 rounded-full bg-[#8E1616] neo-dot-pulse" aria-hidden="true"></span>
-                    <span>${escapeHtml(t('heroEyebrow'))}</span>
-                  </div>
-                  <h1 class="mt-2.5 font-display text-3xl font-extrabold tracking-[-0.025em] text-[#8E1616] sm:text-[2.85rem] sm:leading-[1.06] [text-wrap:balance]">
+                  <h1 class="font-display text-3xl font-extrabold tracking-[-0.025em] text-[#8E1616] sm:text-[2.85rem] sm:leading-[1.06] [text-wrap:balance]">
                     ${escapeHtml(t('heroTitle'))}
                   </h1>
                   <p class="mt-3 max-w-2xl text-[15px] leading-relaxed text-[#7E5454]">
@@ -4081,7 +4200,7 @@ function doPost(e) {
                           value="${escapeHtml(f.namaSiswa)}"
                           placeholder="${escapeHtml(t('phNamaSiswa'))}"
                           aria-invalid="${Boolean(e.namaSiswa)}"
-                          class="${fieldInputClass(Boolean(e.namaSiswa), 'placeholder:text-[#A37A7A]')}"
+                          class="${fieldInputClass(Boolean(e.namaSiswa), 'font-medium placeholder:font-normal placeholder:text-[#A37A7A]')}"
                         />
                         <p id="err-namaSiswa" class="mt-1.5 text-xs text-red-700 ${e.namaSiswa ? '' : 'hidden'}">${escapeHtml(e.namaSiswa || '')}</p>
                       </div>
@@ -4494,7 +4613,7 @@ function doPost(e) {
                   </div>
                 </form>
 
-                <aside class="order-1 md:order-2 md:col-span-5 lg:col-span-4 md:sticky md:top-[84px] bento-surface rounded-3xl p-5 sm:p-6 space-y-3.5">
+                <aside class="order-1 md:order-2 md:col-span-5 lg:col-span-4 md:sticky md:top-[122px] bento-surface rounded-3xl p-5 sm:p-6 space-y-3.5">
                   <div class="pb-3.5 border-b border-[#8E1616]/10">
                     <a
                       id="btn-sop-klaim"
@@ -4768,6 +4887,24 @@ function doPost(e) {
           `;
         }
 
+        function renderInlineCopyBtn(value, label) {
+          const clean = String(value ?? '').trim();
+          if (!clean) return '';
+          return `
+            <button
+              type="button"
+              data-action="copy-cell"
+              data-copy-value="${escapeHtml(clean)}"
+              data-copy-label="${escapeHtml(label)}"
+              title="${escapeHtml(label)}"
+              aria-label="${escapeHtml(label)}"
+              class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-[#9E7B7B] transition-colors hover:bg-[#8E1616]/8 hover:text-[#8E1616] focus:outline-none focus:ring-2 focus:ring-[#8E1616]/20 cursor-pointer"
+            >
+              ${icon('copy', 'h-3 w-3')}
+            </button>
+          `;
+        }
+
         function renderAdminTableBodyHtml(filteredClaims) {
           if (state.isLoading) {
             return `
@@ -4861,20 +4998,30 @@ function doPost(e) {
                   </td>
 
                   <td class="px-2 py-4 align-top">
-                    <div class="font-medium text-[#3D0C0C] text-[13px]">
-                      ${escapeHtml(claim.namaBank)} ·
-                      <span class="font-mono text-xs font-semibold tabular-nums">${escapeHtml(claim.nomorRekening)}</span>
-                    </div>
-                    <div class="mt-0.5 text-xs text-[#7E5454]">
-                      ${escapeHtml(claim.namaPemilikRekening)}
+                    <div class="space-y-0.5">
+                      <div class="flex items-center gap-1 text-[13px] font-medium text-[#3D0C0C]">
+                        <span>${escapeHtml(claim.namaBank)}</span>
+                        ${renderInlineCopyBtn(claim.namaBank, t('copyBankLabel'))}
+                      </div>
+                      <div class="flex items-center gap-1 font-mono text-xs font-semibold text-[#3D0C0C] tabular-nums">
+                        <span>${escapeHtml(claim.nomorRekening)}</span>
+                        ${renderInlineCopyBtn(claim.nomorRekening, t('copyAccountNoLabel'))}
+                      </div>
+                      <div class="flex items-center gap-1 text-xs text-[#7E5454]">
+                        <span>${escapeHtml(claim.namaPemilikRekening)}</span>
+                        ${renderInlineCopyBtn(claim.namaPemilikRekening, t('copyAccountHolderLabel'))}
+                      </div>
                     </div>
                   </td>
 
                   <td class="px-2 py-4 align-top text-left whitespace-nowrap">
-                    <span class="inline-flex min-w-[118px] items-baseline justify-between gap-2 font-display font-bold text-[#8E1616] tabular-nums">
-                      <span>Rp</span>
-                      <span>${escapeHtml(formatRupiahNumber(claim.nominalKlaim))}</span>
-                    </span>
+                    <div class="inline-flex items-center gap-1">
+                      <span class="inline-flex min-w-[118px] items-baseline justify-between gap-2 font-display font-bold text-[#8E1616] tabular-nums">
+                        <span>Rp</span>
+                        <span>${escapeHtml(formatRupiahNumber(claim.nominalKlaim))}</span>
+                      </span>
+                      ${renderInlineCopyBtn(String(claim.nominalKlaim ?? ''), t('copyNominalLabel'))}
+                    </div>
                   </td>
 
                   <td class="px-2 py-4 align-top whitespace-nowrap">
@@ -6227,6 +6374,33 @@ function doPost(e) {
             });
           }
 
+          tableContainer.querySelectorAll('button[data-action="copy-cell"]').forEach((btn) => {
+            btn.addEventListener('click', async (ev) => {
+              ev.stopPropagation();
+              const value = btn.getAttribute('data-copy-value') || '';
+              if (!value) return;
+              const ok = await copyTextToClipboardSafe(value);
+              if (!ok) return;
+              const defaultLabel = btn.getAttribute('data-copy-label') || '';
+              if (btn._copyTimer) {
+                clearTimeout(btn._copyTimer);
+              }
+              btn.innerHTML = icon('check', 'h-3 w-3');
+              btn.classList.remove('text-[#9E7B7B]', 'hover:text-[#8E1616]');
+              btn.classList.add('text-emerald-600', 'bg-emerald-50');
+              btn.setAttribute('title', t('copiedLabel'));
+              btn.setAttribute('aria-label', t('copiedLabel'));
+              btn._copyTimer = setTimeout(() => {
+                btn.innerHTML = icon('copy', 'h-3 w-3');
+                btn.classList.remove('text-emerald-600', 'bg-emerald-50');
+                btn.classList.add('text-[#9E7B7B]', 'hover:text-[#8E1616]');
+                btn.setAttribute('title', defaultLabel);
+                btn.setAttribute('aria-label', defaultLabel);
+                btn._copyTimer = null;
+              }, 1500);
+            });
+          });
+
           tableContainer.querySelectorAll('button[data-action="preview"]').forEach((btn) => {
             btn.addEventListener('click', () => {
               const ticket = btn.getAttribute('data-ticket');
@@ -6450,7 +6624,7 @@ function doPost(e) {
                 const activeProof = f.buktiFile || (f.buktiFiles && f.buktiFiles[0]) || null;
                 const rechecked = validateClaimForm(
                   {
-                    namaSiswa: f.namaSiswa,
+                    namaSiswa: formatTitleCaseName(f.namaSiswa),
                     nomorRegistrasi: f.nomorRegistrasi,
                     nomorPonsel: f.nomorPonsel,
                     cabang: f.cabang,
@@ -6554,11 +6728,25 @@ function doPost(e) {
               const el = document.getElementById(id);
               if (!el) return;
               el.addEventListener('input', (ev) => {
-                let val = ev.target.value;
+                const target = ev.target;
+                const rawVal = target.value;
+                let val = rawVal;
                 if (transform) {
                   val = transform(val);
-                  if (ev.target.value !== val) {
-                    ev.target.value = val;
+                  if (target.value !== val) {
+                    const start = target.selectionStart;
+                    const end = target.selectionEnd;
+                    target.value = val;
+                    if (typeof start === 'number' && typeof end === 'number') {
+                      const diff = val.length - rawVal.length;
+                      const nextStart = Math.max(0, Math.min(val.length, start + diff));
+                      const nextEnd = Math.max(0, Math.min(val.length, end + diff));
+                      try {
+                        target.setSelectionRange(nextStart, nextEnd);
+                      } catch {
+                        // Abaikan jika tipe input tidak mendukung selection range
+                      }
+                    }
                   }
                 }
                 state.form[key] = val;
@@ -6566,7 +6754,7 @@ function doPost(e) {
               });
             };
 
-            bindText('field-namaSiswa', 'namaSiswa');
+            bindText('field-namaSiswa', 'namaSiswa', formatTitleCaseName);
             bindText('field-nomorRegistrasi', 'nomorRegistrasi');
             bindText('field-nomorPonsel', 'nomorPonsel', (v) => v.replace(/[^0-9+\-\s]/g, ''));
             const phoneFieldEl = document.getElementById('field-nomorPonsel');
@@ -6813,7 +7001,7 @@ function doPost(e) {
               }
 
               const payload = {
-                namaSiswa: f.namaSiswa,
+                namaSiswa: formatTitleCaseName(f.namaSiswa),
                 nomorRegistrasi: f.nomorRegistrasi,
                 nomorPonsel: f.nomorPonsel,
                 cabang: f.cabang,
